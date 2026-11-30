@@ -1,6 +1,32 @@
-# Q-RACE — design decisions (v1.6, 26 Nov 2026)
+# Q-RACE — design decisions (v1.8, 30 Nov 2026)
 
-Project lead: Sumit Chongder. Mentee: Arpitha Rajeev. Mentee guide PDF: Q-RACE_Project_Guide_QAMP2026.pdf (current v1.5, 26 Nov 2026, 24 pages; Arpitha previously received v1.2 of 13 Nov; aligned with the deliverables PDF: 120 QPU min in phases P1-P3, HPC dataset ~150k rows, H5, AI-QEM as related work and optional baseline B7, Arpitha submits QPU jobs after lead review). Deliverables PDF: Q-RACE_Deliverables_QAMP2026.pdf (v1.1, 6 pages, 13 Nov 2026) — supersedes guide §8 and §10 where they differ.
+Project lead: Sumit Tapas Chongder (IIT Jodhpur). Mentee: Arpitha Rajeev. Mentee guide PDF: Q-RACE_Project_Guide_QAMP2026.pdf (current v1.5, 26 Nov 2026, 24 pages; Arpitha previously received v1.2 of 13 Nov; aligned with the deliverables PDF: 120 QPU min in phases P1-P3, HPC dataset ~150k rows, H5, AI-QEM as related work and optional baseline B7, Arpitha submits QPU jobs after lead review). Deliverables PDF: Q-RACE_Deliverables_QAMP2026.pdf (v1.1, 6 pages, 13 Nov 2026) — supersedes guide §8 and §10 where they differ.
+
+## UPDATE 30 Nov 2026: D1.5 pilot done on IITJ HPC; handover package; Guide v1.7, Deliverables v1.4
+- Pilot (IITJ HPC, user m25iqt013, /scratch/data/m25iqt013/qrace): 16,080 rows, 67 circuits x 24 arms x 10 variants; 109.4 s/row (1 core); ~486 CPU-h. s/row by active qubits: 4:1.5, 6:2.4, 8:8.8, 10:49, 12:287, 14:~1000. Slowest task F4-qaoa-p2-n14 regime B ~20 h.
+- DECISION: sim limit 14 active qubits (16 would be ~1,900 CPU-h for the pilot). Full dataset D2.1 ~467 circuits, ~112k rows (train ~76k, sealed F7/F8 ~36k), ~4,200 CPU-h: CP1 decision-gate item.
+- Early H1 (simulation): 17-23 distinct best arms per variant; cross-fitted regret of best fixed arm 0.21-0.44 decades, CI > 0 in all 10 variants; B1 regret 0.60-0.89.
+- M2 exponential ZNE: 20.3 % non-finite, 36.4 % capped. Decide extrapolator (keep vs ("exponential","linear")) before notebook step 8 (oracle batch).
+- IITJ cluster rules: partitions small (5 d) / medium (10 d); 3 GB per CPU; one partition per job; per-user submit cap (use 03w workers, 40); cannot extend running jobs. Files: slurm/iitj/ (00-04, 03w, 03h), README_IITJ.md.
+- Arpitha's GitHub main (30 Nov) == baseline of the update; applied test: her files byte-identical, 1466 tests pass.
+- Package to send: Q-RACE_CP1_Handover.pdf (8 pp, read first), q-race_CP1_update.zip, CHANGES_for_Arpitha_CP1.txt, Guide v1.7 (24 pp), Deliverables v1.4 (7 pp).
+- D1.6/D1.7 via notebooks/QRACE_D1.6_D1.7_QPU.ipynb (Arpitha's key+CRN; Sumit APPROVE x2). Plan: 5 Dec pilot, 8 Dec oracle + heatmap, 12 Dec rehearsal, 16 Dec CP1.
+
+## UPDATE 28 Nov 2026: CP1 code delivered (q-race_CP1_update.zip), Guide v1.6, Deliverables v1.3
+- CP1 presentation (QAMP): Wed 16 Dec 2026; rehearsal Sat 12 Dec.
+- Arpitha's repo had already done D1.3 (arms.py, run.py: shot_plan counting TREX calibration inside T0, L-na K=10, isa_twin, compaction to active qubits). These files were left untouched.
+- Added modules:
+  - probes (ISA-twin observables/ideals), features (42 features), noise (A-E + drift; RegimeSimulator pads idle windows so every arm pays idle noise), data (QRD schema 1.0; y = log10(clip(mse, 1e-12, 4)); n_nonfinite; sealed held-out), pipeline (qrace-data, per-task checkpoints), qpu (qrace-qpu: manifest -> approve (SHA-256) -> dry-run -> submit -> collect, QPU log), eval (qrace-eval heatmap, H1 stats + cross-fitted shot-noise check).
+  - Also: slurm/qrd_pilot.sbatch, RELATED_WORK.md, PREREGISTRATION v0, DATA_CARD draft, CI lint/build, release workflow.
+- Tests: 1466 pass on py3.11 and 3.12.
+- Decisions:
+  - Equal-cost rule accepted (TREX calibration inside T0). K=10 accepted.
+  - Sim width <= 16 active qubits; wider is hardware-only (level-3 transpile breaks gate-wise Clifford). Pilot ~19k rows; full ~128k.
+  - Aer shot branching is wrong and disabled. Aer statevector ignores seed with noise.
+  - Hardware jobs grouped by (arm, n_bases): P1 = 96 jobs.
+  - H1 is now cross-fitted.
+- Open: M2 exponential ZNE diverged in 42/208 rows of the sim sample; decide before the oracle batch whether to switch the extrapolator to ("exponential","linear").
+- Sim sample (regime A, 26 circuits <= 6q): 15 distinct best arms; cross-fitted regret 0.30 [0.17, 0.44].
 
 ## UPDATE 26 Nov 2026 (later): Deliverables v1.2 issued (7 pages)
 - Same deliverable IDs and QPU minutes as v1.1.
@@ -106,4 +132,4 @@ H1 heterogeneity; H2 predictability; H3 sim-to-real correction (+H3b twin fideli
 
 ## Closest prior work (position against)
 MQT Predictor (arXiv:2310.06889), Mitiq Calibrator, QuEst (2210.16724), Mapomatic (PRX Quantum 2023), GADD learned DD (2604.18734), CMAB-ZNE (2608.06426), GSC-QEMit (2604.24551), Liao et al. Nat. Mach. Intell. 2024, Chongder 2608.28535 (motivation).
-- LTM AI-QEM (IBM Qiskit Function, beta, Premium/Flex/On-prem only; docs read 12 Nov 2026): GCN-Transformer predicts a per-Pauli correction factor zeta from circuit, topology, observable and calibration features; mitigated `<P> = noisy <P> / zeta`; zero extra QPU time vs Estimator; Heron only; mitigates only if |<O>noisy| >= 0.1; trained on random circuits with simulated ideal values; vendor benchmarks: mirror 30-40q, Clifford 50-100q, Trotter TFI Ising 28-96q, 81-96% 'accuracy' (relative error). It is a mitigator (ML replaces ZNE/PEC), NOT a strategy selector; it does not choose layout/DD/twirling or compare techniques. Position: cite in related-work table; consider as an extra blind-test baseline/arm if the mentee's plan gives Functions access (cost = same as M0).
+- LTM AI-QEM (IBM Qiskit Function, beta, Premium/Flex/On-prem only; docs read 12 Nov 2026): GCN-Transformer predicts a per-Pauli correction factor zeta from circuit, topology, observable and calibration features; mitigated <P> = noisy <P> / zeta; zero extra QPU time vs Estimator; Heron only; mitigates only if |<O>noisy| >= 0.1; trained on random circuits with simulated ideal values; vendor benchmarks: mirror 30-40q, Clifford 50-100q, Trotter TFI Ising 28-96q, 81-96% 'accuracy' (relative error). It is a mitigator (ML replaces ZNE/PEC), NOT a strategy selector; it does not choose layout/DD/twirling or compare techniques. Position: cite in related-work table; consider as an extra blind-test baseline/arm if the mentee's plan gives Functions access (cost = same as M0).
