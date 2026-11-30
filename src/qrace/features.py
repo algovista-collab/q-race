@@ -27,18 +27,17 @@ so the hardware features (errors, T1, T2) describe the noise actually simulated.
 
 from __future__ import annotations
 
-from itertools import pairwise
-
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.providers import BackendV2
 from qiskit.transpiler import Target
 
 from qrace.arms import ARMS, LAYOUTS, MITIGATIONS, SUPPRESSIONS, ZNE_NOISE_FACTORS, Arm, shot_plan
-from qrace.run import active_qubits, count_bases, esp, idle_decay_cost, transpile_for_arm
+from qrace.run import count_bases, esp, transpile_for_arm
+from qrace.timing import active_qubits, duration, idle_decay_cost, idle_windows, schedule
 
 #: Gates that are always Clifford in a transpiled Heron circuit.
-_CLIFFORD_GATES = {"cz", "sx", "x", "id"}
+_CLIFFORD_GATES = {"cz", "ecr", "cx", "sx", "x", "id"}
 #: Instructions that are not gates; ignored when counting gates.
 _NOT_GATES = {"barrier", "delay", "measure", "reset"}
 #: Pulses in one XY4 DD sequence (X, Y, X, Y), used for "long enough for DD".
@@ -68,7 +67,7 @@ def _is_pulse(ins) -> bool:
 
 
 def _is_clifford(ins) -> bool:
-    """True for cz, sx, x, id, and rz with an angle that is a multiple of pi/2."""
+    """True for cz/ecr/cx, sx, x, id, and rz with an angle that is a multiple of pi/2."""
     name = ins.operation.name
     if name in _CLIFFORD_GATES:
         return True
@@ -87,14 +86,6 @@ def _observable_qubits(isa: QuantumCircuit, label: str) -> set[int]:
     """Physical qubits an observable acts on (Qiskit labels: right-most character = qubit 0)."""
     layout = isa.layout.final_index_layout()
     return {layout[v] for v, ch in enumerate(reversed(label)) if ch != "I"}
-
-
-def _duration(target: Target, name: str, qargs: tuple[int, ...]) -> float:
-    """Duration in seconds of one instruction on these qubits (0 if unknown or virtual)."""
-    if name not in target.operation_names:
-        return 0.0
-    props = target[name].get(qargs)
-    return float(props.duration) if props is not None and props.duration else 0.0
 
 
 def _error(target: Target, name: str, qargs: tuple[int, ...]) -> float | None:
@@ -192,57 +183,11 @@ def circuit_features(circuit: QuantumCircuit, isa: QuantumCircuit, labels: list[
 # --------------------------------------------------------------------------- timing
 
 
-def schedule(isa: QuantumCircuit, target: Target) -> tuple[float, dict[int, list[tuple[float, float]]]]:
-    """As-soon-as-possible schedule of the transpiled circuit, using the target's gate durations.
-
-    Each gate starts as soon as all its qubits are free. Virtual rz takes no time.
-
-    Returns:
-        ``(total_duration, busy)``: the circuit's duration in seconds, and for each physical
-        qubit the list of (start, end) times when it is busy, in order.
-    """
-    free_at: dict[int, float] = {}
-    busy: dict[int, list[tuple[float, float]]] = {}
-    for ins in isa.data:
-        name = ins.operation.name
-        if name == "barrier":
-            continue
-        qargs = _qubits(isa, ins)
-        start = max((free_at.get(q, 0.0) for q in qargs), default=0.0)
-        end = start + _duration(target, name, qargs)
-        for q in qargs:
-            free_at[q] = end
-            if end > start:
-                busy.setdefault(q, []).append((start, end))
-    total = max(free_at.values(), default=0.0)
-    return total, busy
-
-
-def idle_windows(isa: QuantumCircuit, target: Target) -> dict[int, list[float]]:
-    """For each qubit the circuit uses, the lengths (seconds) of the stretches it waits.
-
-    Counted from the qubit's first gate to the end of the circuit: gaps between its gates and
-    the wait after its last gate. The time before the first gate is not counted, because a
-    qubit still in |0> is not harmed by waiting.
-    """
-    total, busy = schedule(isa, target)
-    windows: dict[int, list[float]] = {}
-    for q in active_qubits(isa):
-        intervals = busy.get(q, [])
-        gaps = []
-        for (_, end), (next_start, _) in pairwise(intervals):
-            if next_start > end:
-                gaps.append(next_start - end)
-        if intervals and total > intervals[-1][1]:
-            gaps.append(total - intervals[-1][1])
-        windows[q] = gaps
-    return windows
-
-
 def timing_features(isa: QuantumCircuit, target: Target) -> dict[str, float]:
     """When qubits are busy and when they wait (§7.3, "Timing"). This governs whether DD helps.
 
-    ``f_dd_windows`` counts idle stretches long enough for one XY4 sequence (4 pulses of the
+    Uses the ALAP schedule of ``qrace.timing`` (the same one the layout picker uses).
+    ``f_dd_windows`` counts idle gaps long enough for one XY4 sequence (4 pulses of the
     qubit's X duration).
     """
     total, _ = schedule(isa, target)
@@ -251,7 +196,7 @@ def timing_features(isa: QuantumCircuit, target: Target) -> dict[str, float]:
     n_qubits = len(windows)
     dd_windows = 0
     for q, gaps in windows.items():
-        dd_length = _DD_PULSES * _duration(target, "x", (q,))
+        dd_length = _DD_PULSES * duration(target, "x", (q,))
         dd_windows += sum(1 for g in gaps if dd_length and g >= dd_length)
 
     return {
@@ -272,14 +217,16 @@ def hardware_features(isa: QuantumCircuit, target: Target) -> dict[str, float]:
     errors over the measured qubits (those holding the circuit's virtual qubits); T1 and T2
     over every qubit the circuit uses. T1 and T2 are in seconds.
     """
-    couplers = {tuple(sorted(_qubits(isa, ins))) for ins in isa.data if _is_two_qubit(ins)}
-    cz_errors = []
-    for a, b in couplers:
-        err = _error(target, "cz", (a, b))
-        if err is None:
-            err = _error(target, "cz", (b, a))
-        if err is not None:
-            cz_errors.append(err)
+    # Each link counted once, with the error of the gate actually used on it (cz on Heron,
+    # ecr on Eagle, ...), in the direction it is used.
+    link_errors: dict[tuple[int, ...], float] = {}
+    for ins in isa.data:
+        if _is_two_qubit(ins):
+            qargs = _qubits(isa, ins)
+            err = _error(target, ins.operation.name, qargs)
+            if err is not None:
+                link_errors.setdefault(tuple(sorted(qargs)), err)
+    cz_errors = list(link_errors.values())
     readout = [e for q in isa.layout.final_index_layout() if (e := _error(target, "measure", (q,))) is not None]
     props = [target.qubit_properties[q] for q in active_qubits(isa)] if target.qubit_properties else []
     t1 = [p.t1 for p in props if p is not None and p.t1]

@@ -1,10 +1,11 @@
 """Run one (circuit, arm) evaluation on a simulator or on hardware (D1.3).
 
 Contents:
-    transpile_for_arm   apply the arm's layout: L-std (preset) or L-na (best of K by calibration)
+    transpile_for_arm   apply the arm's layout: L-std (preset) or L-na (best of K by calibration:
+                        gate and readout errors plus idle decay from T1/T2)
     isa_twin            the Clifford twin for hardware probes, made from the transpiled circuit
-    run_arm             transpile, configure the Estimator for the arm, run, return estimates
-    SubsetBackend, compact, active_qubits, count_bases, esp: helpers
+    run_arm             transpile, configure the Estimator for the arm, run; returns an ArmResult
+    SubsetBackend, compact, active_qubits, count_bases, esp, idle_decay_cost, layout_score: helpers
 
 Why compaction: in local mode the client-side Estimator measures every qubit of the
 backend, so a 156-qubit fake backend (e.g. FakeMarrakesh) cannot be simulated directly,
@@ -14,13 +15,17 @@ a SubsetBackend holding only the qubits in use, with their gate errors, duration
 errors and T1/T2 copied unchanged. On real hardware no compaction is done.
 
 Fractional gates must be off (Project Guide §4): the transpiled circuit may contain only
-cz, rz, sx, x (plus delay, barrier, measure, reset). ``isa_twin`` refuses anything else.
+cz (or ecr / cx on older QPUs), rz, sx, x (plus delay, barrier, measure, reset).
+``check_native`` and ``isa_twin`` refuse anything else.
 """
 
 from __future__ import annotations
 
 import math
+import time
+from dataclasses import dataclass
 
+import numpy as np
 import rustworkx as rx
 from qiskit import QuantumCircuit
 from qiskit.circuit.library import RZGate
@@ -28,19 +33,40 @@ from qiskit.providers import BackendV2, Options
 from qiskit.quantum_info import SparsePauliOp
 from qiskit.transpiler import InstructionProperties, Target, generate_preset_pass_manager
 
-from qrace.arms import Arm, configure
+from qrace.arms import Arm, ShotPlan, configure, shot_plan
 from qrace.bench.twins import snap_angle
+from qrace.timing import active_qubits, idle_decay_cost
 
 SEED_TRANSPILER = 7
 LNA_CANDIDATES = 10  # K: number of candidate layouts L-na compares (decision for the lead)
-LNA_MAX_MAPPINGS = 2000  # how many perfect placements to pre-screen before picking the top K
+# Placements pre-screened before picking the top K. On FakeMarrakesh this cap loses at most
+# 0.3 % of layout quality, even at 30 qubits (checked by the lead, 30 Nov 2026).
+LNA_MAX_MAPPINGS = 2000
+VF2_CALL_LIMIT = 2_000_000  # stop the placement search on hard graphs; L-na then uses routing seeds
+
+#: Two-qubit gates of IBM QPUs: cz (Heron), ecr (Eagle), cx (older devices). All are Clifford.
+TWO_QUBIT_GATES = ("cz", "ecr", "cx")
+
+#: Native gates of an IBM QPU with fractional gates off (Project Guide §4).
+NATIVE = frozenset({*TWO_QUBIT_GATES, "rz", "sx", "x", "id", "delay", "barrier", "measure", "reset"})
 
 #: Instructions an ISA twin may contain besides rz (all Clifford or non-unitary).
-ISA_TWIN_ALLOWED = frozenset({"cz", "sx", "x", "id", "delay", "barrier", "measure", "reset"})
+ISA_TWIN_ALLOWED = NATIVE - {"rz"}
 
 
 class TwinError(ValueError):
     """Raised when a transpiled circuit contains a gate an ISA twin cannot handle."""
+
+
+def check_native(isa: QuantumCircuit) -> None:
+    """Refuse a transpiled circuit with non-native gates (e.g. fractional rzz, rx).
+
+    Every arm must run the same kind of circuit, and ISA twins need it (§4). On hardware,
+    get the backend with ``service.backend(name, use_fractional_gates=False)``.
+    """
+    extra = set(isa.count_ops()) - NATIVE
+    if extra:
+        raise ValueError(f"non-native gates {sorted(extra)}; switch fractional gates off")
 
 
 # --------------------------------------------------------------------------- simulation helpers
@@ -111,18 +137,6 @@ def is_simulator(backend: BackendV2) -> bool:
     return isinstance(backend, (FakeBackendV2, AerSimulator, SubsetBackend))
 
 
-def active_qubits(isa: QuantumCircuit) -> list[int]:
-    """Return the physical qubits a transpiled circuit actually uses, sorted.
-
-    A transpiled circuit is written on the whole chip (e.g. 156 qubits), but only a
-    few are touched by gates. Qubits holding the circuit's virtual qubits are always
-    included, even if idle, so that every observable can be mapped.
-    """
-    used = {isa.find_bit(q).index for ins in isa.data for q in ins.qubits}
-    used |= set(isa.layout.final_index_layout())
-    return sorted(used)
-
-
 def compact(isa: QuantumCircuit, labels: list[str], parent: BackendV2):
     """Move a transpiled circuit and its observables onto a SubsetBackend.
 
@@ -187,36 +201,11 @@ def esp(isa: QuantumCircuit, target: Target) -> float:
         cost += _neg_log_success(props.error if props is not None else None)
     return math.exp(-cost)
 
-def idle_decay_cost(isa: QuantumCircuit, target: Target) -> float:
-    """Idle-decay proxy (Project Guide §7.3): sum over the circuit's qubits of idle time / T2.
-
-    A qubit's idle time is the circuit's total duration minus the time its own gates and
-    measurement take. Gate errors already include decay *during* gates, so only waiting
-    time is added here. T2 is used because it covers both dephasing and relaxation
-    (T2 <= 2 T1). exp(-cost) is roughly the chance that no qubit decays while idle.
-    """
-    total = isa.estimate_duration(target)  # seconds, longest path through the circuit
-    busy: dict[int, float] = {}
-    for ins in isa.data:
-        name = ins.operation.name
-        if name not in target.operation_names or name in ("delay", "barrier"):
-            continue
-        qargs = tuple(isa.find_bit(q).index for q in ins.qubits)
-        props = target[name].get(qargs)
-        duration = props.duration if props is not None and props.duration else 0.0
-        for q in qargs:
-            busy[q] = busy.get(q, 0.0) + duration
-    cost = 0.0
-    for q in active_qubits(isa):
-        t2 = target.qubit_properties[q].t2 if target.qubit_properties else None
-        if t2:
-            cost += max(total - busy.get(q, 0.0), 0.0) / t2
-    return cost
-
 
 def layout_score(isa: QuantumCircuit, target: Target) -> float:
     """Score used by L-na: ESP (gate and readout errors) times idle decay (T1/T2). Higher is better."""
     return esp(isa, target) * math.exp(-idle_decay_cost(isa, target))
+
 
 def _interaction_graph(circuit: QuantumCircuit) -> rx.PyGraph:
     """Undirected graph of which virtual qubits share a two-qubit gate."""
@@ -230,13 +219,22 @@ def _interaction_graph(circuit: QuantumCircuit) -> rx.PyGraph:
     return g
 
 
+def two_qubit_gate(target: Target) -> str:
+    """Name of the backend's native two-qubit gate: "cz" on Heron, "ecr" on Eagle, "cx" on older QPUs."""
+    for name in TWO_QUBIT_GATES:
+        if name in target.operation_names:
+            return name
+    raise ValueError(f"backend has none of the two-qubit gates {TWO_QUBIT_GATES}")
+
+
 def _quick_score(mapping: dict[int, int], circuit_graph: rx.PyGraph, target: Target) -> float:
     """Cheap pre-screen of a placement (virtual -> physical): sum of -log(1 - error)
     over the two-qubit links and readouts it would use. Lower is better."""
+    gate = target[two_qubit_gate(target)]
     score = 0.0
     for a, b in circuit_graph.edge_list():
         pa, pb = mapping[a], mapping[b]
-        props = target["cz"].get((pa, pb)) or target["cz"].get((pb, pa))
+        props = gate.get((pa, pb)) or gate.get((pb, pa))
         score += _neg_log_success(props.error if props is not None else None)
     for p in mapping.values():
         props = target["measure"].get((p,))
@@ -248,14 +246,20 @@ def _candidate_layouts(circuit: QuantumCircuit, backend: BackendV2, k: int) -> l
     """Up to k initial layouts (physical qubit for each virtual qubit), best-scored first.
 
     Mapomatic-style: find placements where every two-qubit gate lands on a physical link
-    (no SWAPs), pre-screen them by calibration, keep the best k. Circuits that fit no
+    (no SWAPs), pre-screen them by calibration, keep the best k. This is the method of
+    Mapomatic (P. D. Nation and M. Treinish, "Suppressing quantum circuit errors due to
+    system variability", PRX Quantum 4, 010327 (2023); Project Guide ref. [6]): the same
+    rustworkx VF2 subgraph search plus error scoring, written here so that the score can
+    also include T1/T2 and the package is not a dependency. Circuits that fit no
     placement (e.g. QAOA on 3-regular graphs, which heavy-hex cannot embed) get an empty
     list, and the caller falls back to K routing seeds.
     """
     circuit_graph = _interaction_graph(circuit)
     coupling = backend.coupling_map.graph.to_undirected(multigraph=False)
     scored = []
-    mappings = rx.vf2_mapping(coupling, circuit_graph, subgraph=True, induced=False, id_order=False)
+    mappings = rx.vf2_mapping(
+        coupling, circuit_graph, subgraph=True, induced=False, id_order=False, call_limit=VF2_CALL_LIMIT
+    )
     for i, m in enumerate(mappings):
         if i >= LNA_MAX_MAPPINGS:
             break
@@ -304,6 +308,7 @@ def transpile_for_arm(circuit: QuantumCircuit, arm: Arm, backend: BackendV2, k: 
     candidates.append(default)
     return max(candidates, key=lambda isa: layout_score(isa, backend.target))
 
+
 # --------------------------------------------------------------------------- ISA twin
 
 
@@ -324,19 +329,60 @@ def isa_twin(isa: QuantumCircuit) -> QuantumCircuit:
         if name == "rz":
             twin.data[i] = ins.replace(operation=RZGate(snap_angle(float(ins.operation.params[0]))))
         elif name not in ISA_TWIN_ALLOWED:
-            raise TwinError(f"cannot twin {name!r}: only rz, cz, sx, x allowed (switch fractional gates off)")
+            raise TwinError(f"cannot twin {name!r}: only native gates allowed (switch fractional gates off)")
     return twin
 
 
 # --------------------------------------------------------------------------- running
 
 
-def run_arm(circuit: QuantumCircuit, labels: list[str], arm: Arm, backend: BackendV2, seed: int = 1):
-    """Run one (circuit, arm) evaluation and return the estimates.
+@dataclass
+class ArmResult:
+    """Everything one (circuit, arm) evaluation produced: one dataset row before scoring.
 
-    Transpiles with the arm's layout on the full backend; on a simulator, compacts to the
-    active qubits; configures the client-side Estimator for the arm (equal-cost shots);
-    runs it. On real hardware the transpiled circuit is sent as it is.
+    Attributes:
+        arm_id: e.g. ``"L-na|S3|M2"``.
+        evs, stds: estimated expectation value and its standard error, one per observable.
+        isa: the transpiled circuit that was run (on the full backend's qubits). Features
+            must be computed from this circuit, so they describe exactly what ran.
+        physical_qubits: physical qubit holding each virtual qubit (final layout).
+        n_bases: measurement bases the observables needed.
+        shots: the equal-cost shot plan used (``arms.ShotPlan``).
+        backend_name: name of the backend (fake or real).
+        job_id: the runtime job ID on hardware; None in local simulation.
+        seconds: wall-clock time of the run (submit to result).
+        evs_noise_factors: M2 only: the raw estimates at noise factors 1, 3, 5 (shape
+            observables x factors), so other extrapolations can be tried later without
+            re-running. None for other arms.
+    """
+
+    arm_id: str
+    evs: np.ndarray
+    stds: np.ndarray
+    isa: QuantumCircuit
+    physical_qubits: list[int]
+    n_bases: int
+    shots: ShotPlan
+    backend_name: str
+    job_id: str | None
+    seconds: float
+    evs_noise_factors: np.ndarray | None = None
+
+
+def run_arm(
+    circuit: QuantumCircuit,
+    labels: list[str],
+    arm: Arm,
+    backend: BackendV2,
+    seed: int = 1,
+    isa: QuantumCircuit | None = None,
+) -> ArmResult:
+    """Run one (circuit, arm) evaluation.
+
+    Transpiles with the arm's layout on the full backend (unless ``isa`` is given); on a
+    simulator, compacts to the active qubits; configures the client-side Estimator for
+    the arm (equal-cost shots); runs it. On real hardware the transpiled circuit is sent
+    as it is.
 
     Args:
         circuit: abstract benchmark circuit (before transpilation).
@@ -344,13 +390,17 @@ def run_arm(circuit: QuantumCircuit, labels: list[str], arm: Arm, backend: Backe
         arm: which of the 24 arms to use.
         backend: a fake backend (e.g. ``FakeMarrakesh()``) or a real IBM backend.
         seed: simulator seed, so simulation results are repeatable (ignored on hardware).
+        isa: an already transpiled circuit for this arm's layout (e.g. shared by the 12
+            arms of one layout, or an ISA twin). Saves transpiling again.
 
     Returns:
-        One estimated expectation value per observable (numpy array).
+        An ``ArmResult``; ``result.evs`` holds the estimates.
     """
     from qiskit_ibm_runtime import Estimator
 
-    isa = transpile_for_arm(circuit, arm, backend)
+    if isa is None:
+        isa = transpile_for_arm(circuit, arm, backend)
+    check_native(isa)
     n_bases = count_bases(labels)
     if is_simulator(backend):
         run_circuit, obs, mode = compact(isa, labels, backend)
@@ -359,4 +409,20 @@ def run_arm(circuit: QuantumCircuit, labels: list[str], arm: Arm, backend: Backe
         run_circuit = isa
         obs = [SparsePauliOp(lab).apply_layout(isa.layout) for lab in labels]
         est = configure(Estimator(mode=backend), arm, n_bases=n_bases)
-    return est.run([(run_circuit, obs)]).result()[0].data.evs
+    t0 = time.perf_counter()
+    job = est.run([(run_circuit, obs)])
+    data = job.result()[0].data
+    seconds = time.perf_counter() - t0
+    return ArmResult(
+        arm_id=arm.id,
+        evs=np.asarray(data.evs, dtype=float),
+        stds=np.asarray(data.stds, dtype=float),
+        isa=isa,
+        physical_qubits=list(isa.layout.final_index_layout()),
+        n_bases=n_bases,
+        shots=shot_plan(arm, n_bases),
+        backend_name=backend.name,
+        job_id=None if is_simulator(backend) else job.job_id(),
+        seconds=seconds,
+        evs_noise_factors=np.asarray(data.evs_noise_factors) if "evs_noise_factors" in data else None,
+    )

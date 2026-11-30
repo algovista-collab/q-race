@@ -3,7 +3,8 @@
 An arm = one layout x one suppression x one mitigation (Project Guide §7.2, §13.4):
     Layout:      L-std (preset pass manager, opt. level 3) | L-na (noise-aware, best of K)
     Suppression: S0 none | S1 DD (XY4) | S2 gate + measure twirling | S3 DD + twirling
-    Mitigation:  M0 none | M1 TREX | M2 TREX + ZNE (noise factors 1, 3, 5; exponential fit)
+    Mitigation:  M0 none | M1 TREX | M2 TREX + ZNE (noise factors 1, 3, 5; exponential fit,
+                 linear if the exponential fit fails, as in IBM's default)
 
 Equal cost (Project Guide §6, §7.2)
 -----------------------------------
@@ -38,6 +39,7 @@ MITIGATIONS = ("M0", "M1", "M2")
 
 T0_SHOTS = 4096  # equal-cost budget per measurement basis; reset after the Phase-1 pilot
 ZNE_NOISE_FACTORS = (1, 3, 5)
+ZNE_EXTRAPOLATORS = ("exponential", "linear")
 SHOTS_PER_RANDOMIZATION = 64  # shots per random twirl; the unit in which twirled shots are spent
 TREX_CALIBRATION_RANDOMIZATIONS = 16  # TREX calibration costs 16 x 64 = 1,024 shots per circuit
 
@@ -145,7 +147,9 @@ def configure(est, arm: Arm, n_bases: int = 1, seed_simulator: int | None = None
     o.resilience.zne_mitigation = arm.uses_zne
     if arm.uses_zne:
         o.resilience.zne.noise_factors = ZNE_NOISE_FACTORS
-        o.resilience.zne.extrapolator = "exponential"
+        # Exponential first; if that fit fails (e.g. a value near 0) the Estimator uses the
+        # linear fit instead of returning NaN. This is IBM's default order.
+        o.resilience.zne.extrapolator = ZNE_EXTRAPOLATORS
 
     plan = shot_plan(arm, n_bases)
     o.default_shots = plan.default_shots

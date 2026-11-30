@@ -105,7 +105,7 @@ def test_light_cone_never_exceeds_all_two_qubit_gates(qaoa):
 
 
 def test_schedule_matches_qiskit_duration(qaoa):
-    """Our as-soon-as-possible schedule has the same total duration as Qiskit's estimate."""
+    """Our ALAP schedule has the same total duration as Qiskit's estimate."""
     _, isa = qaoa
     total, _ = schedule(isa, TARGET)
     assert total == pytest.approx(isa.estimate_duration(TARGET), rel=1e-9)
