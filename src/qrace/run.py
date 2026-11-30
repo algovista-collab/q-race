@@ -187,6 +187,36 @@ def esp(isa: QuantumCircuit, target: Target) -> float:
         cost += _neg_log_success(props.error if props is not None else None)
     return math.exp(-cost)
 
+def idle_decay_cost(isa: QuantumCircuit, target: Target) -> float:
+    """Idle-decay proxy (Project Guide §7.3): sum over the circuit's qubits of idle time / T2.
+
+    A qubit's idle time is the circuit's total duration minus the time its own gates and
+    measurement take. Gate errors already include decay *during* gates, so only waiting
+    time is added here. T2 is used because it covers both dephasing and relaxation
+    (T2 <= 2 T1). exp(-cost) is roughly the chance that no qubit decays while idle.
+    """
+    total = isa.estimate_duration(target)  # seconds, longest path through the circuit
+    busy: dict[int, float] = {}
+    for ins in isa.data:
+        name = ins.operation.name
+        if name not in target.operation_names or name in ("delay", "barrier"):
+            continue
+        qargs = tuple(isa.find_bit(q).index for q in ins.qubits)
+        props = target[name].get(qargs)
+        duration = props.duration if props is not None and props.duration else 0.0
+        for q in qargs:
+            busy[q] = busy.get(q, 0.0) + duration
+    cost = 0.0
+    for q in active_qubits(isa):
+        t2 = target.qubit_properties[q].t2 if target.qubit_properties else None
+        if t2:
+            cost += max(total - busy.get(q, 0.0), 0.0) / t2
+    return cost
+
+
+def layout_score(isa: QuantumCircuit, target: Target) -> float:
+    """Score used by L-na: ESP (gate and readout errors) times idle decay (T1/T2). Higher is better."""
+    return esp(isa, target) * math.exp(-idle_decay_cost(isa, target))
 
 def _interaction_graph(circuit: QuantumCircuit) -> rx.PyGraph:
     """Undirected graph of which virtual qubits share a two-qubit gate."""
@@ -242,11 +272,13 @@ def transpile_for_arm(circuit: QuantumCircuit, arm: Arm, backend: BackendV2, k: 
     """Transpile an abstract circuit for the arm's layout choice.
 
     L-std: IBM's preset pass manager at optimization level 3 (already partly noise-aware).
-    L-na:  best of K candidate layouts by ESP on the current calibration (Project Guide §7.2).
-           Candidates are the K best perfect placements (no SWAPs), or, if the circuit
-           fits none, K routing seeds; the L-std result is always one more candidate, so
-           L-na never scores worse than the default. Each is transpiled at level 3; the
-           highest ESP wins.
+    L-na:  best of K candidate layouts on the current calibration (Project Guide §7.2):
+           2q and 1q gate errors, readout errors (ESP) and T1/T2 via idle decay
+           (``layout_score``). Candidates are the K best perfect placements (no SWAPs),
+           pre-screened by link and readout errors, or, if the circuit fits none, K
+           routing seeds; the L-std result is always one more candidate, so L-na never
+           scores worse than the default. Each is transpiled at level 3; the highest
+           ``layout_score`` wins.
     """
     default = generate_preset_pass_manager(optimization_level=3, backend=backend, seed_transpiler=SEED_TRANSPILER).run(
         circuit
@@ -270,8 +302,7 @@ def transpile_for_arm(circuit: QuantumCircuit, arm: Arm, backend: BackendV2, k: 
             for seed in range(k)
         ]
     candidates.append(default)
-    return max(candidates, key=lambda isa: esp(isa, backend.target))
-
+    return max(candidates, key=lambda isa: layout_score(isa, backend.target))
 
 # --------------------------------------------------------------------------- ISA twin
 

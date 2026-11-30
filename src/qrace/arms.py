@@ -22,8 +22,9 @@ the budget. Shots come in whole randomizations, so a total can fall short of the
 by less than one randomization per basis and noise factor (at most ~3 % for ZNE with two
 bases), and it never exceeds it.
 
-DECISION FOR THE LEAD: this counts TREX calibration shots inside T0. The alternative is
-to equalise QPU-seconds measured with ``job.usage()`` on hardware.
+Decided (30 Nov 2026): TREX calibration shots count inside T0, so every arm's total,
+calibration included, fits the same budget. QPU-seconds from ``job.usage()`` are still
+recorded for every hardware run, as a cost measurement, not for equalising.
 """
 
 from __future__ import annotations

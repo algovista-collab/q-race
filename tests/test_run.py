@@ -15,7 +15,7 @@ from qiskit_ibm_runtime.fake_provider import FakeMarrakesh
 
 from qrace.arms import ARMS, T0_SHOTS, ZNE_NOISE_FACTORS, Arm, shot_plan
 from qrace.bench import make_instance
-from qrace.run import count_bases, esp, run_arm, transpile_for_arm
+from qrace.run import count_bases, esp, idle_decay_cost, layout_score, run_arm, transpile_for_arm
 
 BACKEND = FakeMarrakesh()
 GHZ = make_instance("F1", n=4, index=0, variant="ghz")
@@ -72,7 +72,16 @@ def test_equal_cost_in_executed_shots(arm, shot_counter):
 
 @pytest.mark.parametrize("family,n,params", [("F1", 4, {"variant": "ghz"}), ("F4", 6, {"p": 1})])
 def test_l_na_is_never_worse_than_l_std(family, n, params):
+    """L-na's layout score (errors + idle decay) is at least L-std's."""
     inst = make_instance(family, n=n, index=0, **params)
     std = transpile_for_arm(inst.circuit, Arm.from_id("L-std|S0|M0"), BACKEND)
     na = transpile_for_arm(inst.circuit, Arm.from_id("L-na|S0|M0"), BACKEND)
-    assert esp(na, BACKEND.target) >= esp(std, BACKEND.target)
+    assert layout_score(na, BACKEND.target) >= layout_score(std, BACKEND.target)
+
+
+def test_layout_score_includes_idle_decay():
+    """T1/T2 enter the score: idle decay is positive, so the score is below plain ESP."""
+    inst = make_instance("F4", n=6, index=0, p=1)
+    isa = transpile_for_arm(inst.circuit, Arm.from_id("L-std|S0|M0"), BACKEND)
+    assert idle_decay_cost(isa, BACKEND.target) > 0
+    assert layout_score(isa, BACKEND.target) < esp(isa, BACKEND.target)
