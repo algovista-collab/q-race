@@ -2,6 +2,11 @@
 
 Project lead: Sumit Tapas Chongder (IIT Jodhpur). Mentee: Arpitha Rajeev. Mentee guide PDF: Q-RACE_Project_Guide_QAMP2026.pdf (current v1.5, 26 Nov 2026, 24 pages; Arpitha previously received v1.2 of 13 Nov; aligned with the deliverables PDF: 120 QPU min in phases P1-P3, HPC dataset ~150k rows, H5, AI-QEM as related work and optional baseline B7, Arpitha submits QPU jobs after lead review). Deliverables PDF: Q-RACE_Deliverables_QAMP2026.pdf (v1.1, 6 pages, 13 Nov 2026) — supersedes guide §8 and §10 where they differ.
 
+## UPDATE 30 Nov 2026 (evening): merged with Arpitha's 30 Nov repo
+- She implemented D1.4 herself (features.py, 37 features; tests/test_feature.py) and changed L-na to layout_score = ESP x exp(-idle_decay_cost with T2) in run.py. Our features.py dropped; pipeline.py/qpu.py now call her layout_features + arm_features + physics_features.
+- New L-na picks a different layout on 11 of 32 pilot circuits (<=12q), score gain <=3 %. D1.5 pilot rows used old L-na (ESP only) and our earlier 42-feature set: documented in docs/cp1/pilot/README.md; D2.1 uses current code.
+- Zip contains only files that differ from her repo (140 files); none of her files. Tests 1461 pass (py3.11/3.12). Review notes sent: idle_decay_cost counts pre-first-gate wait; target["cz"] hard-coded in _quick_score and hardware_features; test_run.py missing final newline (ruff W292 ignored for now).
+
 ## UPDATE 30 Nov 2026: D1.5 pilot done on IITJ HPC; handover package; Guide v1.7, Deliverables v1.4
 - Pilot (IITJ HPC, user m25iqt013, /scratch/data/m25iqt013/qrace): 16,080 rows, 67 circuits x 24 arms x 10 variants; 109.4 s/row (1 core); ~486 CPU-h. s/row by active qubits: 4:1.5, 6:2.4, 8:8.8, 10:49, 12:287, 14:~1000. Slowest task F4-qaoa-p2-n14 regime B ~20 h.
 - DECISION: sim limit 14 active qubits (16 would be ~1,900 CPU-h for the pilot). Full dataset D2.1 ~467 circuits, ~112k rows (train ~76k, sealed F7/F8 ~36k), ~4,200 CPU-h: CP1 decision-gate item.
