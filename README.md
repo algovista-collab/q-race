@@ -1,6 +1,6 @@
 # Q-RACE: Quantum Reliability-Aware Compilation & Execution
 
-[![CI](https://github.com/OWNER/q-race/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/q-race/actions/workflows/ci.yml)
+[![CI](https://github.com/algovista-collab/q-race/actions/workflows/ci.yml/badge.svg)](https://github.com/algovista-collab/q-race/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 
