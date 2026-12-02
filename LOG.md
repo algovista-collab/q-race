@@ -29,6 +29,7 @@ One entry per week: done, next, blocked. Newest first.
   to the three tilted-field regimes; F7 grid now cycles all regimes. Reviewed,
   tested locally, merged.
 - Read and discussed Guide v1.5 and Deliverables v1.2 (updated 26 Nov).
+- **D1.4 feature extractor v1** (`src/qrace/features.py`): 37 features in five groups (arm, circuit, timing, hardware, physics), computed after transpiling with the arm's layout; all 24 arms need only 2 transpilations. Features for every circuit x arm of the smoke suite; 14 tests. Full suite: 1405 passed.
 
 ### Decisions
 - 26 Nov: hardware probes use the **ISA twin** (made after transpilation); the D1.2
