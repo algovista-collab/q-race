@@ -1,0 +1,1 @@
+OK: 16080 rows, 67 circuits, regimes ['A', 'A-drift', 'B', 'B-drift', 'C', 'C-drift', 'D', 'D-drift', 'E', 'E-drift']
