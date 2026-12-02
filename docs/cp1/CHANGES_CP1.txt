@@ -1,0 +1,359 @@
+Q-RACE - Checkpoint 1 update: what was added and what changed
+================================================================
+Date: 28 November 2026 (updated 29 and 30 November)        From: Sumit (prepared with AI assistance, reviewed by Sumit)
+You receive: Q-RACE_CP1_Handover.pdf (READ FIRST) + q-race_CP1_update.zip. Inside the zip:
+       this file (docs/cp1/CHANGES_CP1.txt), the handover (docs/cp1/CP1_Handover.pdf),
+       Project Guide v1.7 and Deliverables v1.4 (docs/project/).
+
+CP1 presentation (QAMP): Wednesday 16 December 2026. Our rehearsal: Saturday 12 December meeting.
+
+
+1. IN SHORT
+-----------
+* Your work is untouched: arms.py, run.py, everything in src/qrace/bench/, all your tests,
+  LOG.md, LICENSE, docs/BENCHMARKS.md and design_decisions.md are exactly as in your zip.
+* The remaining CP1 code is in: D1.4 features, D1.5 noise regimes + dataset pipeline, D1.6 QPU
+  tooling with a review gate, D1.7 heatmap + H1 statistics, D1.8 related work + pre-registration draft.
+* Tests: 1,461 passed, 1 skipped, on Python 3.11 and 3.12 (after merging your 30 Nov work). Lint clean.
+* Your D1.2 pilot hash is unchanged: 17b4dfd911c691a0...
+* D1.5 pilot: I run it on my IIT Jodhpur HPC account (slurm/iitj/). D1.6 + D1.7: you run ONE notebook,
+  notebooks/QRACE_D1.6_D1.7_QPU.ipynb, from your IBM account (you type only your API key and CRN).
+* What you do before CP1: section 5. New on 29 November: section 10.
+
+
+2. STATUS OF EVERY CP1 DELIVERABLE
+----------------------------------
+D1.1 Repository, CI, environment ......... DONE (yours). CI extended: lint job, coverage, CLI smoke
+                                            test, package build check (section 4).
+D1.2 Benchmarks F1-F8 .................... DONE (yours). Unchanged.
+D1.3 24-arm adapter, ISA twins ........... DONE (yours). Added qrace/probes.py for step 3 of the
+                                            ISA-twin recipe (observables + exact ideal values).
+D1.4 Feature extractor v1 ................ DONE: qrace/features.py, 42 features, tests.
+D1.5 Noise regimes + pilot dataset ....... CODE DONE: qrace/noise.py, data.py, pipeline.py,
+                                            slurm/iitj/ (IIT Jodhpur HPC). Local sample: 624 rows.
+                                            DONE on the IITJ HPC (30 Nov): 16,080 rows, 67 circuits,
+                                            10 noise variants, 109.4 s per row, ~486 CPU-hours.
+D1.6 QPU pilot + first oracle batch ...... CODE DONE: qrace/qpu.py + qpu/README.md (runbook).
+                                            Full pilot dry run on FakeMarrakesh: OK (80 evaluations).
+                                            TO DO (you, with me on a call): run the notebook
+                                            notebooks/QRACE_D1.6_D1.7_QPU.ipynb (section 10).
+D1.7 First hardware heatmap .............. CODE DONE: qrace/eval.py (qrace-eval heatmap).
+                                            Demonstrated on the simulation sample.
+                                            TO DO: step 10 of the same notebook (after D1.6).
+D1.8 Related work v1 + pre-reg draft v0 .. DRAFTS DONE: docs/RELATED_WORK.md, PREREGISTRATION.md.
+                                            Please read both and check every related-work row
+                                            against the paper itself (this is your task in D1.8).
+
+Evidence for each "done when": docs/cp1/ACCEPTANCE.md (new sections D1.3-D1.8).
+
+
+3. CHANGES TO FILES THAT ALREADY EXISTED IN YOUR REPO
+-----------------------------------------------------
+(Your code files were NOT changed. These are configuration, placeholder and documentation files.)
+
+pyproject.toml
+  - New optional extras: data (pandas, pyarrow), plot (matplotlib), dev now also has pytest-cov and
+    ruff; "all" = data + plot.
+  - rustworkx declared as a dependency (your run.py imports it directly; it was only coming in
+    through qiskit).
+  - New console scripts: qrace-data, qrace-qpu, qrace-eval (qrace-bench unchanged).
+  - Project metadata (keywords, classifiers, URLs) for a future PyPI release.
+  - Ruff configuration (line length 120). Your one-line placeholder files models.py, select.py and
+    tests/test_import.py have no final newline; I did NOT edit them, I added an ignore rule instead.
+  - Version stays 0.1.0 (your test_import.py checks it). When we tag v0.2.0, change the version in
+    pyproject.toml, src/qrace/__init__.py, CITATION.cff and tests/test_import.py together.
+
+requirements.lock
+  - Regenerated with the same uv command plus the new extras:
+    uv pip compile pyproject.toml --extra dev --extra data --extra plot --universal --python-version 3.11 -o requirements.lock
+  - Only ADDITIONS (pandas, pyarrow, matplotlib, pytest-cov, ruff and their dependencies).
+    Every existing pin is unchanged (qiskit 2.6.2, qiskit-ibm-runtime 0.52.1, qiskit-aer 0.18.4, ...).
+
+src/qrace/__init__.py
+  - Docstring now lists all modules. Version unchanged (0.1.0).
+
+src/qrace/features.py, noise.py, data.py, eval.py
+  - These were one-line placeholders; they now contain the D1.4, D1.5 and D1.7 implementations.
+    (models.py and select.py are still your placeholders: Phase 2.)
+
+.github/workflows/ci.yml
+  - Your test matrix is unchanged (Ubuntu 3.11/3.12, Windows 3.12).
+  - Added: a ruff lint job; coverage in the test step; a CLI smoke test (benchmark build/verify,
+    one dataset task, QPU plan); a job that builds and checks the sdist and wheel.
+
+.gitignore
+  - Added three lines at the end: .coverage, coverage.xml, logs/ (HPC job logs).
+
+README.md
+  - Expanded: how Q-RACE works, the four command-line tools, quick start, repository layout,
+    reproducibility, citation and the AI-assistance statement. Install steps are yours.
+    (Fixed the stray "·" after your name.)
+
+docs/ROADMAP.md
+  - Statuses updated. One line corrected: hardware probes use ISA twins (qrace.run.isa_twin +
+    qrace.probes), not qrace.bench.twin_instance.
+
+docs/cp1/ACCEPTANCE.md
+  - Your D1.1/D1.2 sections unchanged; new sections for D1.3-D1.8 and a whole-repository summary;
+    reproduce commands extended.
+
+DATA_CARD.md, PREREGISTRATION.md
+  - Your one-line headings kept as the first line; drafts written below them (D1.8, D2.1).
+
+qpu/README.md, experiments/README.md, paper/README.md, tutorials/README.md
+  - Were empty; now: QPU runbook, experiment index, paper and tutorial plans.
+
+One small fix I suggest YOU make (I did not touch your bench code):
+  - src/qrace/bench/families.py, docstring of twin_instance(): "Used for hardware probing (Stage 3)"
+    -> "Used in simulation and as family F6; hardware probes use qrace.run.isa_twin."
+
+
+4. NEW FILES
+------------
+Code
+  src/qrace/probes.py     ISA-twin probes: source + signal observables, exact ideal values (stabilizer),
+                          chip-level and compact observables.
+  src/qrace/features.py   D1.4 (see section 2).
+  src/qrace/noise.py      Regimes A-E + drift variants; RegimeSimulator (pads idle windows); Pauli twirl.
+  src/qrace/data.py       QRD row contract (schema 1.0), validate(), Parquet storage, sealed held-out split.
+  src/qrace/pipeline.py   qrace-data plan / run / validate / summary (per-task checkpoints, resumable).
+  src/qrace/qpu.py        qrace-qpu plan / approve / dry-run / submit / collect / status.
+  src/qrace/eval.py       qrace-eval heatmap: oracle table, H1 statistics, shot-noise check, figure.
+Tests (all new): test_features, test_noise, test_data, test_pipeline, test_probes, test_qpu, test_eval.
+HPC: slurm/qrd_pilot.sbatch (generic job array), slurm/README.md;
+     slurm/iitj/ (IIT Jodhpur HPC: offline install + 5 batch files, see section 10).
+Notebook: notebooks/QRACE_D1.6_D1.7_QPU.ipynb (D1.6 + D1.7 in one notebook, see section 10).
+Docs: docs/SIMULATION.md, docs/RELATED_WORK.md, docs/cp1/sim_sample/ (sample data, heatmap, H1 numbers),
+      experiments/d1_5_pilot_dataset/, d1_6_qpu_pilot/, d1_7_heatmap/ (README each).
+Project: CHANGELOG.md, CITATION.cff, CONTRIBUTING.md, SECURITY.md, .github/workflows/release.yml
+         (builds wheel + sdist on a vX.Y.Z tag; PyPI upload stays OFF until we register the project).
+
+
+5. WHAT YOU DO BEFORE CP1 (16 DEC), IN ORDER
+-------------------------------------------
+Meeting Tue 1 Dec
+  [ ] Apply the update (section 9), run pytest -q, push the branch, open the PR. I review and merge.
+  [ ] (Sumit) D1.5 pilot runs on the IITJ HPC (slurm/iitj/README_IITJ.md).
+  [ ] Install Jupyter and rehearse the notebook with DRY_RUN_ONLY = True (no account, no QPU time).
+Meeting Sat 5 Dec (on a call together)
+  [ ] Notebook steps 0-7: log in (API key + CRN), I approve the pilot plan, dry run, submit the
+      pilot (only if you agree: QAMP trial period), collect, measured seconds per evaluation.
+  [ ] (Sumit) HPC pilot finished: results go into docs/cp1/pilot/, ACCEPTANCE.md (D1.5) and LOG.md.
+Meeting Tue 8 Dec (on a call together)
+  [ ] Notebook steps 8-11: decision gate, I approve the oracle plan, submit, collect, heatmap (D1.7).
+  [ ] Commit qpu/manifests, qpu/runs, qpu/results, qpu/QPU_LOG.csv and docs/cp1/heatmap_hw.* in a PR.
+  (The command-line route, qrace-qpu plan/approve/dry-run/submit/collect, still works; the notebook
+   calls exactly these functions.)
+Meeting Sat 12 Dec: full CP1 rehearsal (slides, heatmap, MVP, decision gate, team check).
+Wed 16 Dec: CP1 presentation.
+
+Never put your IBM API key in code, Discord, GitHub or an AI chat (SECURITY.md).
+Please add a LOG.md entry for week 2 (done / next / blocked); I did not edit your log.
+
+
+6. DECISIONS FOR THE LEAD (Sumit) - recorded here so you know the outcome
+--------------------------------------------------------------------------
+(a) Equal-cost rule (your "DECISION FOR THE LEAD" in arms.py): ACCEPTED as you wrote it.
+    T0 counts every shot the Estimator runs, including TREX calibration; QPU-seconds are recorded too
+    and the main results are repeated at equal measured QPU time. Guide v1.6 §6.1 now says this.
+(b) L-na with K = 10 candidate layouts: ACCEPTED.
+(c) Exponential ZNE (M2) diverges: in the simulation sample, 42 of 208 M2 rows had an infinite
+    estimate, always on observables whose ideal value is close to 0 (e.g. the single Z in F1).
+    For now: y is capped at log10(4) and the row stores n_nonfinite (no row is dropped).
+    OPEN QUESTION for CP1 (decide before the oracle batch, because arms must not change after
+    hardware data exist): keep the pre-specified exponential extrapolator, or use the fallback
+    pair extrapolator=("exponential", "linear") in arms.configure (one line in your arms.py,
+    plus a test). Please try both on GHZ-4 in regime A and bring the numbers to the 1 Dec meeting.
+(d) Hardware jobs are grouped by (arm, number of measurement bases): Phase 1 = 24 + 72 = 96 jobs.
+    The pilot measures the per-job overhead; if it is large, we discuss at the CP1 decision gate.
+(e) Simulation width: circuits with more than 16 active qubits are hardware-only (see 7c).
+    Pilot ~19k rows (>= 10k OK); full dataset ~120-130k rows (was "~150k").
+(f) H1 is now tested with a shot-noise-aware (cross-fitted) regret: the plain "regret of the best
+    fixed arm" is positive even when all arms are equal, because the best of 24 noisy values is
+    biased low. PREREGISTRATION.md and Guide §11.1 updated.
+
+
+7. TECHNICAL FINDINGS (28 Nov) - worth knowing, all documented in docs/SIMULATION.md
+-----------------------------------------------------------------------------------
+(a) Idle noise and DD: the client-side Estimator only inserts delays when DD is on, and Aer only
+    applies idle noise to circuits with delays. Without a fix, DD arms would pay for idling and the
+    others would idle for free. RegimeSimulator pads idle windows for every arm. Test: a 13.6 us idle
+    window decoheres a qubit without DD; DD recovers regime D's coherent drift but not regime A's
+    Markovian decay (as physics says).
+(b) Aer shot branching gave WRONG expectation values with our noise models (checked against the
+    exact density matrix). It is switched off and a test guards it.
+(c) Transpiler level 3 re-synthesises 2-qubit blocks into cz + non-Clifford 1q rotations, so even
+    Clifford benchmarks are not Clifford gate by gate after transpilation -> no stabilizer
+    simulation of wide transpiled circuits. (Your ISA twin is unaffected: it snaps every rz.)
+(d) The Estimator merges single-qubit gates into neighbouring layers and does not keep plain
+    barriers; a test circuit needs 2-qubit gates to force an idle window.
+(e) With noise, Aer statevector trajectories ignore seed_simulator (qiskit-aer 0.18.4). Each row is
+    simulated once, so no bias; but repeated runs are not independent replicates.
+(f) Simulation cost: 1-6 s per row for 4-8 qubits; 30-40 s for twirled arms at 12 qubits (2 cores).
+    The pilot on HPC gives the real number (D1.5 asks for it).
+(g) First simulated H1 signal (regime A, 26 small circuits, NOT hardware): 15 different best arms;
+    best fixed arm L-na|S0|M1; shot-noise-corrected regret 0.30 [0.17, 0.44] decades.
+    Figure: docs/cp1/sim_sample/heatmap_A.png. Say "simulation" whenever you show it.
+
+
+8. PROJECT GUIDE v1.6 AND DELIVERABLES v1.3 (both attached)
+-----------------------------------------------------------
+Guide v1.6 (change box on page 3):
+  - CP1 presentation on Wednesday 16 December; rehearsal Saturday 12 December.
+  - §6.1 equal cost: T0 includes TREX calibration shots (your rule).
+  - §6.2 y capped at log10(4) for unphysical estimates.
+  - §8.1 wide circuits hardware-only; dataset sizes ~19k (pilot) / ~128k (full); idle-noise padding;
+    measured cost replaces "3 s per row"; Stage 1 trains on ~90k rows (F1-F6).
+  - §10 jobs grouped by arm and number of bases (96 jobs in Phase 1).
+  - §11.1 H1 test is cross-fitted.
+  - §13.3 data contract: mse, y, n_nonfinite; §13.4 the adapter sketch is replaced by the real
+    commands; §13.5 checks updated.
+Deliverables v1.3 (change box on page 2):
+  - CP1 on Wednesday 16 December; status of D1.3-D1.8; pilot ~19k rows; full dataset ~120-130k
+    rows (D2.1); D1.6 = pilot 10 x 8 arms then 16 x 24 arms, 96 jobs. Deliverable IDs and QPU
+    minutes are unchanged.
+
+
+9. HOW TO APPLY THE UPDATE (Windows PowerShell)
+-----------------------------------------------
+  cd <your q-race clone>
+  git switch main; git pull
+  git switch -c cp1-remaining-deliverables
+  # unzip q-race_CP1_update.zip somewhere, then copy its CONTENTS over your clone
+  # (it contains the full repository; your own files inside it are identical to yours)
+  py -3.12 -m venv .venv; .venv\Scripts\activate
+  pip install -r requirements.lock
+  pip install -e . --no-deps
+  pytest -q                         # expect: 1461 passed, 1 skipped
+  ruff check src tests              # expect: All checks passed!
+  git add -A
+  git commit -m "CP1: features, noise regimes, dataset pipeline, QPU tooling, heatmap, related work, pre-registration"
+  git push -u origin cp1-remaining-deliverables
+  # open the PR on GitHub; I review it and we squash-merge.
+
+
+10. ADDED ON 29 NOVEMBER
+------------------------
+notebooks/QRACE_D1.6_D1.7_QPU.ipynb  (NEW) - D1.6 and D1.7 in one notebook
+  - You type only two things: your IBM Quantum API key (hidden prompt, used once, deleted from memory,
+    never printed or saved) and your instance CRN. Step 0 has an optional backend name.
+  - Two cells are LEAD ONLY: I type APPROVE for the pilot plan (step 4) and the oracle plan (step 8).
+    So we run it together on a call. Nothing reaches the QPU without that approval (SHA-256 check).
+  - Every plan runs on a fake backend first (step 5); F7/F8 can never be submitted.
+  - Budget: pilot ~2 min + oracle ~9.6 min = ~11.6 of the 12-minute Phase-1 cap. Step 8 recomputes
+    the oracle cost from the MEASURED pilot cost and stops if it no longer fits (CP1 decision gate).
+  - If the kernel stops while jobs are queued, nothing is lost (instructions in the first cell).
+  - Setup, once, at the repository root:
+        py -3.12 -m venv .venv; .venv\Scripts\activate
+        pip install -r requirements.lock
+        pip install --no-deps -e .
+        pip install jupyterlab
+        jupyter lab notebooks/QRACE_D1.6_D1.7_QPU.ipynb
+    Rehearse first with DRY_RUN_ONLY = True (FakeMarrakesh, no account): all steps run and a heatmap
+    of the simulation sample appears. Then set it back to False and restart the kernel.
+  - Before committing: clear all outputs (Edit > Clear Outputs of All Cells).
+
+slurm/iitj/  (NEW) - the D1.5 pilot on the IIT Jodhpur HPC (run by Sumit)
+  - config.sh and five batch files 00_check_node.sh ... 04_finalize.sh, following the institute rules:
+    no computation on the login node, everything in /scratch/data/<user>/qrace, nothing in home.
+  - Fully offline: Python 3.12 and a wheelhouse of the pinned packages are uploaded and installed
+    inside a batch job; the full test suite runs there before any data is produced.
+  - 520 shards (shard 0 timed first, then a job array 1-519, at most 40 at once); finished tasks are
+    skipped on resubmission; job 04 validates, summarises, draws heatmaps for regimes A-E and packs
+    the results. Step-by-step commands: slurm/iitj/README_IITJ.md.
+  - Simulated end to end before delivery (install + 1,466 tests, shards, finalize).
+
+src/qrace/data.py  - one small addition
+  - git_sha() first reads the environment variable QRACE_GIT_SHA. The HPC copy is unzipped (no .git
+    folder), so rows would otherwise record "unknown"; slurm/iitj/config.sh sets it to
+    cp1-update-2026-11-29. Without the variable the behaviour is exactly as before.
+
+Tests after these additions: 1,466 passed, 1 skipped; ruff: all checks passed.
+
+D1.5 pilot result (IIT Jodhpur HPC, 29-30 Nov 2026)
+  - qrace-data validate: OK: 16,080 rows, 67 circuits, regimes A..E and their drift variants.
+  - 109.4 s per row on one HPC core (about 2 s at 4-6 qubits, 100-300 s at 12 qubits, hours per
+    24-row task at 14 qubits). About 486 CPU-hours. Summary, heatmaps per regime: docs/cp1/pilot/.
+  - Active-qubit limit lowered from 16 to 14 for the pilot (16 qubits would have cost ~1,900
+    CPU-hours). Circuits wider than 14 active qubits after transpilation are hardware-only; the
+    75 skipped layouts are listed in run_info.json. 16-qubit rows: a top-up run after CP1 (D2.1).
+  - Batch-file changes forced by the cluster rules (all in slurm/iitj/): partition "small"/"medium",
+    at most 3 GB per CPU, one partition per job, a cap on submitted jobs per user -> 03w (40 workers
+    that each run 13 shards) and 03h (helpers that take a slow worker's last shards).
+  - The slowest tasks were F4-qaoa-p2-n14 in regimes B and B-drift (coherent errors): ~20 h each.
+  - Early H1 signal (SIMULATION): in all 10 noise variants 17-23 of the 24 arms are best on some
+    circuit, and the cross-fitted regret of the best fixed arm is 0.21-0.44 decades with CIs that
+    exclude 0 (largest in regime B, where IBM's default B1 loses 0.89). Table: docs/cp1/pilot/README.md.
+  - URGENT for decision (c): exponential ZNE (M2) gave a non-finite estimate in 20 % of M2 rows and
+    hit the MSE cap in 36 %. Decide BEFORE the oracle batch (notebook step 8) whether to switch
+    arms.configure to extrapolator=("exponential", "linear") - your file, one line plus a test.
+    The QPU pilot (step 6) can run first.
+  - Guide/Deliverables said "~19k rows"; the measured pilot is 16k (still >= 10k). The full dataset
+    estimate (D2.1) must be recomputed from 109.4 s/row: please flag this at CP1 as a decision-gate item.
+
+
+11. ADDED ON 30 NOVEMBER (after the pilot)
+------------------------------------------
+* Q-RACE_CP1_Handover.pdf (NEW, 8 pages): read it first. Status, how to apply the update, how to read
+  every output (a dataset row, the pilot files, the heatmap, the H1 table, the M2 finding), the
+  notebook step by step with what you should see, timeline, decisions, glossary.
+* Project Guide v1.7 (change box p. 3) and Deliverables v1.4 (change box p. 2): D1.5 measured;
+  simulation limit 14 active qubits; full dataset ~112k rows and ~4,200 CPU-hours (was ~120-130k);
+  M2 decision before the oracle batch; the notebook route for D1.6/D1.7.
+* Your GitHub main (q-race-main.zip, 30 Nov) is byte-for-byte the base of this update: no conflicts.
+* Repository changes since 29 November:
+  - docs/cp1/pilot/ (NEW): pilot results (README, summary, validate, run_info, heatmaps + H1 numbers
+    for 10 noise variants; the HPC path in the H1 files replaced by data/qrd_pilot).
+  - docs/cp1/ACCEPTANCE.md, docs/ROADMAP.md: D1.5 done (16,080 rows, 109.4 s per row).
+  - slurm/iitj/README_IITJ.md rewritten as the procedure that actually ran, with the cluster rules;
+    partitions set (small for 00-04, medium for 03w/03h); new 03w_pilot_workers.sh and
+    03h_pilot_helpers.sh; memory 3 GB per CPU; worker time 1 day.
+  - DATA_CARD.md, docs/SIMULATION.md: width limit 14 active qubits for datasets (the code still allows
+    16 via --max-active-qubits), measured costs.
+  - References to Deliverables v1.3 / Guide v1.6 updated to v1.4 / v1.7 (PREREGISTRATION.md,
+    qpu/README.md, docs/RELATED_WORK.md, a comment in qpu.py). No code behaviour changed.
+  - .gitignore: docs/cp1/notebook_rehearsal/ (output of the notebook's dry-run mode).
+* Tests: 1,466 passed, 1 skipped; ruff clean.
+* Packaging: everything now travels in the zip and is tracked in git: docs/cp1/CP1_Handover.pdf,
+  docs/cp1/CHANGES_CP1.txt (this file), docs/project/Q-RACE_Project_Guide_v1.7.pdf and
+  docs/project/Q-RACE_Deliverables_v1.4.pdf. design_decisions.md is NOT in the zip, so the version
+  Sumit updated on GitHub stays as it is. Your own files that this update does not change (arms.py,
+  run.py, src/qrace/bench/, your tests, LOG.md, LICENSE, docs/BENCHMARKS.md, models.py, select.py, ...)
+  are not in the zip either, so copying it never overwrites edits you make in the meantime.
+
+
+12. MERGED WITH YOUR 30 NOVEMBER WORK
+-------------------------------------
+The update is now built on your GitHub main of 30 November. Your changes are kept exactly as you
+wrote them: features.py + tests/test_feature.py (D1.4), the L-na layout_score (ESP x idle decay)
+with idle_decay_cost in run.py, the arms.py docstring, test_run.py, LOG.md week 2, design_decisions.md.
+None of your files are in the zip.
+
+Because D1.4 is now yours, the earlier features.py from this update is DROPPED (with its
+tests/test_features.py). Changes made to fit your API:
+  - qrace/pipeline.py and qrace/qpu.py call your layout_features (once per layout) and add
+    arm_features and physics_features per arm. Every dataset and hardware row carries your 37 features.
+  - tests/test_pipeline.py checks that every row has the full extract_features set (was FEATURE_NAMES).
+  - pyproject.toml: ruff ignores W292 for tests/test_run.py (it has no final newline; add one in your
+    next commit and remove that line).
+  - Docs: ACCEPTANCE.md D1.4 section (your tests as evidence), SIMULATION.md §3, DATA_CARD.md, README
+    quick start (your extract_features signature), ROADMAP, CHANGELOG.
+
+Consequences for the D1.5 pilot (run 29-30 Nov, before your changes):
+  - Its rows store the earlier 42-feature set, not your 37 features.
+  - Its L-na rows used ESP alone. Your layout_score picks a different L-na layout on 11 of 32 pilot
+    circuits up to 12 qubits (score gain <= 3 %).
+  - The pilot stays valid for what D1.5 asks (>= 10k schema-valid rows, measured seconds per row) and as
+    the early H1 signal; the full dataset (D2.1) is produced with the current code. Recorded in
+    docs/cp1/pilot/README.md.
+
+Review notes on your new code (no action needed for CP1):
+  - idle_decay_cost counts a qubit's wait BEFORE its first gate as idle; a qubit still in |0> does not
+    decay, so late-starting qubits are slightly over-penalised. Your idle_windows in features.py already
+    starts at the first gate; using the same rule in idle_decay_cost would make the two consistent.
+  - _quick_score (run.py) and hardware_features (features.py) read target["cz"]; fine on Heron, would
+    fail on ECR backends. Taking the two-qubit gate name from the target fixes both.
+
+Tests: 1,461 passed, 1 skipped on Python 3.11 and 3.12; ruff clean.
+
+Questions: post in our project Discord channel.

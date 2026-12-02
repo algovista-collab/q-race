@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Q-RACE, please cite it as below."
+title: "Q-RACE: Quantum Reliability-Aware Compilation & Execution"
+version: 0.1.0
+date-released: 2026-11-26
+license: Apache-2.0
+repository-code: "https://github.com/algovista-collab/q-race"
+authors:
+  - family-names: Rajeev
+    given-names: Arpitha
+  - family-names: Chongder
+    given-names: Sumit Tapas
+    affiliation: "Quantum Information and Computation Centre, Indian Institute of Technology Jodhpur"
+keywords:
+  - quantum computing
+  - error mitigation
+  - error suppression
+  - Qiskit
+  - benchmarking

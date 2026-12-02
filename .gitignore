@@ -23,3 +23,9 @@ scratch/
 # Generated benchmark suites and datasets (rebuild with qrace-bench)
 data/
 *.qpy
+
+# Test coverage and HPC logs
+.coverage
+coverage.xml
+logs/
+docs/cp1/notebook_rehearsal/

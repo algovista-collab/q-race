@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "qrace"
 version = "0.1.0"
-description = "Quantum Reliability-Aware Compilation & Execution"
+description = "Quantum Reliability-Aware Compilation & Execution: learning per-circuit execution strategies on IBM Quantum hardware"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
@@ -14,16 +14,37 @@ authors = [
   { name = "Arpitha Rajeev" },
   { name = "Sumit Tapas Chongder" },
 ]
+keywords = ["quantum computing", "qiskit", "error mitigation", "error suppression", "benchmarking", "machine learning"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Physics",
+]
 dependencies = [
   "qiskit>=2.3",
   "qiskit-ibm-runtime>=0.51",
   "qiskit-aer>=0.17",
   "numpy>=1.26",
   "networkx>=3.2",
+  "rustworkx>=0.15",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+# Dataset storage (QRD, Parquet) and analysis.
+data = ["pandas>=2.2", "pyarrow>=16"]
+# Figures (D1.7 heatmap and paper figures).
+plot = ["matplotlib>=3.8"]
+dev = ["pytest", "pytest-cov>=5", "ruff>=0.8"]
+all = ["qrace[data,plot]"]
+
+[project.urls]
+Repository = "https://github.com/algovista-collab/q-race"
+Issues = "https://github.com/algovista-collab/q-race/issues"
+Changelog = "https://github.com/algovista-collab/q-race/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -31,7 +52,31 @@ include = ["qrace*"]
 
 [project.scripts]
 qrace-bench = "qrace.bench.cli:main"
+qrace-data = "qrace.pipeline:main"
+qrace-qpu = "qrace.qpu:main"
+qrace-eval = "qrace.eval:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: wide (up to 30-qubit) checks"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["qrace"]
+known-local-folder = ["conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+# one-line placeholder modules kept exactly as written
+"src/qrace/models.py" = ["W292"]
+"src/qrace/select.py" = ["W292"]
+"tests/test_import.py" = ["W292"]
+"tests/test_run.py" = ["W292"]  # no final newline (30 Nov edit); add one in the next commit
+
+[tool.coverage.run]
+source = ["qrace"]

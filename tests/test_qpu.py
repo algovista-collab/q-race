@@ -1,0 +1,150 @@
+"""D1.6: QPU manifests, the review gate, budget checks, dry runs and result collection."""
+
+import csv
+import json
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+pytest.importorskip("pandas")
+
+from qrace import qpu  # noqa: E402
+from qrace.arms import ARMS, Arm  # noqa: E402
+from qrace.bench import build_suite, make_instance  # noqa: E402
+from qrace.data import load_dataset, validate  # noqa: E402
+
+
+def test_phase1_selection_matches_the_deliverables():
+    pilot = qpu.select_pilot_circuits()
+    oracle = qpu.select_oracle_circuits(exclude=[i.circuit_id for i in pilot])
+    assert len(pilot) == 10 and len(oracle) == 16
+    assert len(qpu.PILOT_ARMS) == 8
+    assert not {i.circuit_id for i in pilot} & {i.circuit_id for i in oracle}
+    assert all(i.split == "train" for i in pilot + oracle)
+    assert {i.family for i in oracle} == {"F1", "F2", "F3", "F4", "F5", "F6"}
+    assert [i.circuit_id for i in qpu.select_pilot_circuits()] == [i.circuit_id for i in pilot]  # deterministic
+    m1 = qpu.build_manifest(pilot, qpu.PILOT_ARMS, backend_name="ibm_test", phase="P1", purpose="pilot")
+    m2 = qpu.build_manifest(oracle, ARMS, backend_name="ibm_test", phase="P1", purpose="oracle1")
+    assert (m1["evaluations"], m2["evaluations"]) == (80, 384)
+    assert m1["est_minutes"] + m2["est_minutes"] == pytest.approx(11.6)
+    assert sum(len(j["circuit_ids"]) for j in m2["jobs"]) == 384
+
+
+def _manifest(tmp_path, n=2, phase="P1"):
+    insts = [make_instance("F1", n=4, index=i, variant="ghz") for i in range(n)]
+    # build_manifest only needs circuit ids from the suite for execution; use smoke-suite circuits
+    insts = [i for i in build_suite("smoke") if i.split == "train"][:n]
+    m = qpu.build_manifest(
+        insts,
+        [Arm.from_id("L-std|S0|M0"), Arm.from_id("L-na|S2|M1")],
+        backend_name="fake_marrakesh",
+        phase=phase,
+        purpose="test",
+        suite="smoke",
+    )
+    return qpu.save_manifest(m, tmp_path / "manifests" / f"{m['manifest_id']}.json")
+
+
+def test_review_gate(tmp_path):
+    path = _manifest(tmp_path)
+    with pytest.raises(qpu.ReviewError, match="not approved"):
+        qpu.verify_approval(qpu.load_manifest(path))
+    qpu.approve(path, "Sumit Tapas Chongder")
+    qpu.verify_approval(qpu.load_manifest(path))
+    m = qpu.load_manifest(path)
+    m["jobs"][0]["default_shots"] += 1  # an edit after approval
+    qpu.save_manifest(m, path)
+    with pytest.raises(qpu.ReviewError, match="changed after approval"):
+        qpu.verify_approval(qpu.load_manifest(path))
+
+
+def test_submit_guards(tmp_path):
+    path = _manifest(tmp_path)
+    fake = SimpleNamespace(name="fake_marrakesh")
+    with pytest.raises(qpu.ReviewError):
+        qpu.submit(path, fake, confirm=True, qpu_dir=tmp_path)  # unapproved
+    qpu.approve(path, "lead")
+    with pytest.raises(qpu.ReviewError, match="confirm"):
+        qpu.submit(path, fake, confirm=False, qpu_dir=tmp_path)
+    with pytest.raises(qpu.ReviewError, match="not ibm_other"):
+        qpu.submit(path, SimpleNamespace(name="ibm_other"), confirm=True, qpu_dir=tmp_path)
+
+
+def test_held_out_circuits_are_refused_before_the_freeze():
+    f7 = make_instance("F7", n=4, index=0, regime="weak", steps=1)
+    with pytest.raises(PermissionError):
+        qpu.build_manifest([f7], [ARMS[0]], backend_name="x", phase="P1", purpose="t")
+
+
+def test_budget(tmp_path):
+    m = qpu.load_manifest(_manifest(tmp_path))
+    qpu.check_budget(m, tmp_path / "log.csv", phase_used=0.0)
+    with pytest.raises(qpu.BudgetError):
+        qpu.check_budget(m, tmp_path / "log.csv", phase_used=12.0)
+
+
+def test_dry_run_and_collect(tmp_path):
+    path = _manifest(tmp_path, n=1)
+    manifest = qpu.load_manifest(path)
+    rows = qpu.dry_run(manifest)
+    assert len(rows) == manifest["evaluations"] == 2
+    import pandas as pd
+
+    validate(pd.DataFrame(rows))
+
+    # collect() on a fake service whose jobs return the dry-run estimates
+    run_dir = tmp_path / "runs" / manifest["manifest_id"]
+    run_dir.mkdir(parents=True)
+    jobs, results = [], {}
+    for k, job in enumerate(manifest["jobs"]):
+        row = rows[k]
+        jobs.append(
+            {
+                "job_key": job["job_key"],
+                "job_id": f"job{k}",
+                "arm_id": job["arm_id"],
+                "n_bases": job["n_bases"],
+                "pubs": [
+                    {"circuit_id": cid, "features": {kk: v for kk, v in row.items() if kk.startswith("f_")}}
+                    for cid in job["circuit_ids"]
+                ],
+            }
+        )
+        data = SimpleNamespace(evs=np.array(row["estimate"]), stds=np.array(row["std_err"]))
+        results[f"job{k}"] = SimpleNamespace(result=lambda d=data: [SimpleNamespace(data=d)], usage=lambda: 3.0)
+    (run_dir / "submission.json").write_text(
+        json.dumps(
+            {
+                "manifest_id": manifest["manifest_id"],
+                "phase": "P1",
+                "backend": "ibm_test",
+                "calib_snapshot_id": "snap1",
+                "jobs": jobs,
+            }
+        )
+    )
+    service = SimpleNamespace(job=lambda jid: results[jid])
+    written = qpu.collect(run_dir, service, out_dir=tmp_path / "hw", qpu_dir=tmp_path)
+    df = load_dataset(written["train"])
+    assert set(df["regime"]) == {"hw"} and set(df["job_id"]) == {"job0", "job1"}
+    assert np.allclose(df["qpu_seconds"], 3.0)
+    with (tmp_path / "QPU_LOG.csv").open() as fh:
+        log = list(csv.DictReader(fh))
+    assert len(log) == 2 and float(log[-1]["minutes_left"]) == pytest.approx(120 - 6 / 60)
+    assert qpu.minutes_used(tmp_path / "QPU_LOG.csv") == pytest.approx(0.1)
+
+
+def test_calibration_snapshot_has_what_features_need():
+    from qiskit_ibm_runtime.fake_provider import FakeMarrakesh
+
+    snap = qpu.calibration_snapshot(FakeMarrakesh())
+    assert len(snap["qubits"]) == 156
+    assert {"cz", "sx", "x", "measure"} <= set(snap["gates"])
+
+
+def test_cli_plan_writes_two_manifests(tmp_path, capsys):
+    assert qpu.main(["plan", "--backend", "ibm_test", "--out", str(tmp_path)]) == 0
+    files = sorted(tmp_path.glob("*.json"))
+    assert len(files) == 2
+    assert "P1 total: 11.6 min" in capsys.readouterr().out

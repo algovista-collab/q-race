@@ -1,0 +1,562 @@
+{
+  "run_id": "qrd-local-sample-28nov",
+  "git_sha": "4b2c0629cbe682e1f1b93326a21a28feedb79c06+dirty",
+  "suite": "pilot",
+  "variants": "A",
+  "shard": 1,
+  "num_shards": 2,
+  "tasks": 52,
+  "rows": 312,
+  "skipped": [
+    {
+      "circuit_id": "F1-ghz-n10-s0003",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-ghz-n10-s0003",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-ghz-n16-s0005",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-ghz-n16-s0005",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-ghz-n24-s0007",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-ghz-n24-s0007",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n08-s0011",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n08-s0011",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n12-s0013",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 14,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n12-s0013",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 14,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n20-s0015",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 21,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n20-s0015",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 21,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n30-s0017",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 34,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F1-graph-n30-s0017",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 30,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n10-d2-s0003",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n10-d2-s0003",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n16-d2-s0005",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n16-d2-s0005",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n24-d2-s0007",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n24-d2-s0007",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n08-d4-s0011",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n08-d4-s0011",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n12-d4-s0013",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n12-d4-s0013",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n20-d4-s0015",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 20,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n20-d4-s0015",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 20,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n30-d4-s0017",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 30,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F2-clifford-n30-d4-s0017",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 30,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n10-d2-s0003",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n10-d2-s0003",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n16-d2-s0005",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n16-d2-s0005",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n24-d2-s0007",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n24-d2-s0007",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n08-d4-s0011",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n08-d4-s0011",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n12-d4-s0013",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n12-d4-s0013",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n20-d4-s0015",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 20,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n20-d4-s0015",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 20,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n30-d4-s0017",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 30,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F3-mirror-n30-d4-s0017",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 30,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p1-n10-s0003",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p1-n10-s0003",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p1-n14-s0005",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p1-n14-s0005",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p2-n08-s0009",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p2-n08-s0009",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p2-n12-s0011",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p2-n12-s0011",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p2-n16-s0013",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F4-qaoa-p2-n16-s0013",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r1-n10-s0003",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r1-n10-s0003",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r1-n14-s0005",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 14,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r1-n14-s0005",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 14,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r2-n08-s0009",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r2-n08-s0009",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r2-n12-s0011",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r2-n12-s0011",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r2-n16-s0013",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r2-n16-s0013",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r3-n10-s0017",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F5-hea-r3-n10-s0017",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n08-s0005",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n08-s0005",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 8,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n10-s0007",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n10-s0007",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 10,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n12-s0009",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n12-s0009",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 12,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n16-s0011",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n16-s0011",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 16,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n20-s0013",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 20,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n20-s0013",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 20,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n24-s0015",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n24-s0015",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 24,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n30-s0017",
+      "variant": "A",
+      "layout": "L-std",
+      "active_qubits": 30,
+      "reason": "too many active qubits"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n30-s0017",
+      "variant": "A",
+      "layout": "L-na",
+      "active_qubits": 30,
+      "reason": "too many active qubits"
+    }
+  ],
+  "elapsed_seconds": 686.8896923960001,
+  "estimator_seconds": 665.3932416410016,
+  "seconds_per_row": 2.201569526910257,
+  "threads": 1
+}
