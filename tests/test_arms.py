@@ -51,3 +51,32 @@ def test_configure_sets_options():
         assert o.default_shots == plan.default_shots
         if arm.is_twirled:
             assert o.twirling.num_randomizations == plan.num_randomizations
+
+from qiskit_ibm_runtime.fake_provider import FakeMarrakesh
+from qrace.run import SubsetBackend
+
+full = FakeMarrakesh()
+small = SubsetBackend(full, [12, 13, 18, 19])
+
+print("qubits:", full.target.num_qubits, "->", small.target.num_qubits)
+print("readout error of qubit 12:", full.target["measure"][(12,)].error,
+      "->", small.target["measure"][(0,)].error)
+print("T1 of qubit 13:", full.target.qubit_properties[13].t1,
+      "->", small.target.qubit_properties[1].t1)
+
+
+
+def test_zne_uses_exponential_with_linear_fallback():
+    """M2 arms try the exponential fit first and fall back to linear (decided before the oracle batch)."""
+    from qiskit_ibm_runtime import Estimator
+    from qiskit_ibm_runtime.fake_provider import FakeMarrakesh
+
+    from qrace.arms import ZNE_EXTRAPOLATORS
+
+    assert ZNE_EXTRAPOLATORS == ("exponential", "linear")
+    backend = FakeMarrakesh()
+    for arm in ARMS:
+        if arm.uses_zne:
+            o = configure(Estimator(mode=backend), arm).options
+            assert tuple(o.resilience.zne.extrapolator) == ("exponential", "linear")
+            assert tuple(o.resilience.zne.noise_factors) == ZNE_NOISE_FACTORS
