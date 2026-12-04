@@ -1,0 +1,1323 @@
+{
+  "manifest_id": "P1-oracle1-20261204T152125Z-1092fd",
+  "created_utc": "2026-12-04T15:21:25+00:00",
+  "git_sha": "a3f6b29fe02cd07a04e6691dc2b9eb9186081ea4+dirty",
+  "qrace_version": "0.1.0",
+  "phase": "P1",
+  "purpose": "oracle1",
+  "backend": "ibm_marrakesh",
+  "suite": "pilot",
+  "seed": 2026,
+  "circuits": [
+    {
+      "circuit_id": "F1-ghz-n10-s0003",
+      "family": "F1",
+      "n_qubits": 10,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F1-ghz-n12-s0004",
+      "family": "F1",
+      "n_qubits": 12,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F1-graph-n12-s0013",
+      "family": "F1",
+      "n_qubits": 12,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F2-clifford-n08-d2-s0002",
+      "family": "F2",
+      "n_qubits": 8,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F2-clifford-n08-d4-s0011",
+      "family": "F2",
+      "n_qubits": 8,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F2-clifford-n10-d4-s0012",
+      "family": "F2",
+      "n_qubits": 10,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F3-mirror-n04-d2-s0000",
+      "family": "F3",
+      "n_qubits": 4,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F3-mirror-n10-d4-s0012",
+      "family": "F3",
+      "n_qubits": 10,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F4-qaoa-p1-n04-s0000",
+      "family": "F4",
+      "n_qubits": 4,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F4-qaoa-p1-n12-s0004",
+      "family": "F4",
+      "n_qubits": 12,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F4-qaoa-p2-n10-s0010",
+      "family": "F4",
+      "n_qubits": 10,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F5-hea-r2-n04-s0007",
+      "family": "F5",
+      "n_qubits": 4,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F5-hea-r3-n04-s0014",
+      "family": "F5",
+      "n_qubits": 4,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F5-hea-r3-n10-s0017",
+      "family": "F5",
+      "n_qubits": 10,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F6-twin-hea-r1-n08-s0005",
+      "family": "F6",
+      "n_qubits": 8,
+      "split": "train"
+    },
+    {
+      "circuit_id": "F6-twin-qaoa-p1-n10-s0006",
+      "family": "F6",
+      "n_qubits": 10,
+      "split": "train"
+    }
+  ],
+  "arms": [
+    "L-std|S0|M0",
+    "L-std|S0|M1",
+    "L-std|S0|M2",
+    "L-std|S1|M0",
+    "L-std|S1|M1",
+    "L-std|S1|M2",
+    "L-std|S2|M0",
+    "L-std|S2|M1",
+    "L-std|S2|M2",
+    "L-std|S3|M0",
+    "L-std|S3|M1",
+    "L-std|S3|M2",
+    "L-na|S0|M0",
+    "L-na|S0|M1",
+    "L-na|S0|M2",
+    "L-na|S1|M0",
+    "L-na|S1|M1",
+    "L-na|S1|M2",
+    "L-na|S2|M0",
+    "L-na|S2|M1",
+    "L-na|S2|M2",
+    "L-na|S3|M0",
+    "L-na|S3|M1",
+    "L-na|S3|M2"
+  ],
+  "jobs": [
+    {
+      "job_key": "L-na|S3|M0|b2",
+      "arm_id": "L-na|S3|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S0|M2|b3",
+      "arm_id": "L-na|S0|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S2|M1|b1",
+      "arm_id": "L-na|S2|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M2|b2",
+      "arm_id": "L-std|S2|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S3|M0|b3",
+      "arm_id": "L-na|S3|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S0|M1|b3",
+      "arm_id": "L-na|S0|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S3|M1|b1",
+      "arm_id": "L-na|S3|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M1|b2",
+      "arm_id": "L-std|S2|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M2|b1",
+      "arm_id": "L-std|S2|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S0|M2|b1",
+      "arm_id": "L-na|S0|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M1|b1",
+      "arm_id": "L-std|S2|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S3|M1|b3",
+      "arm_id": "L-na|S3|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S3|M1|b2",
+      "arm_id": "L-na|S3|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M1|b3",
+      "arm_id": "L-std|S2|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M0|b3",
+      "arm_id": "L-std|S2|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S0|M1|b2",
+      "arm_id": "L-na|S0|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S0|M0|b2",
+      "arm_id": "L-std|S0|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S3|M0|b1",
+      "arm_id": "L-std|S3|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S1|M0|b2",
+      "arm_id": "L-na|S1|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S0|M2|b3",
+      "arm_id": "L-std|S0|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S0|M0|b3",
+      "arm_id": "L-na|S0|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S0|M1|b3",
+      "arm_id": "L-std|S0|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S1|M0|b2",
+      "arm_id": "L-std|S1|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S1|M0|b3",
+      "arm_id": "L-na|S1|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S0|M1|b1",
+      "arm_id": "L-na|S0|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S3|M1|b1",
+      "arm_id": "L-std|S3|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S1|M2|b2",
+      "arm_id": "L-na|S1|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S3|M2|b2",
+      "arm_id": "L-std|S3|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S3|M2|b1",
+      "arm_id": "L-na|S3|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S1|M2|b3",
+      "arm_id": "L-na|S1|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S3|M0|b2",
+      "arm_id": "L-std|S3|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S1|M0|b1",
+      "arm_id": "L-std|S1|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S1|M2|b2",
+      "arm_id": "L-std|S1|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S1|M1|b1",
+      "arm_id": "L-std|S1|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M0|b2",
+      "arm_id": "L-std|S2|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S1|M2|b3",
+      "arm_id": "L-std|S1|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S1|M1|b3",
+      "arm_id": "L-std|S1|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M0|b1",
+      "arm_id": "L-std|S2|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S1|M0|b1",
+      "arm_id": "L-na|S1|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S0|M2|b2",
+      "arm_id": "L-std|S0|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S2|M2|b3",
+      "arm_id": "L-std|S2|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S0|M0|b1",
+      "arm_id": "L-std|S0|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S1|M1|b2",
+      "arm_id": "L-std|S1|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S0|M1|b2",
+      "arm_id": "L-std|S0|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S2|M2|b1",
+      "arm_id": "L-na|S2|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S0|M1|b1",
+      "arm_id": "L-std|S0|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S3|M1|b2",
+      "arm_id": "L-std|S3|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S1|M1|b3",
+      "arm_id": "L-na|S1|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S0|M0|b2",
+      "arm_id": "L-na|S0|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S1|M1|b2",
+      "arm_id": "L-na|S1|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S2|M2|b3",
+      "arm_id": "L-na|S2|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S3|M0|b1",
+      "arm_id": "L-na|S3|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S0|M0|b3",
+      "arm_id": "L-std|S0|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S1|M1|b1",
+      "arm_id": "L-na|S1|M1",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 3072,
+      "num_randomizations": 48,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S2|M0|b2",
+      "arm_id": "L-na|S2|M0",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S3|M2|b3",
+      "arm_id": "L-na|S3|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S1|M2|b1",
+      "arm_id": "L-std|S1|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S0|M2|b1",
+      "arm_id": "L-std|S0|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S2|M2|b2",
+      "arm_id": "L-na|S2|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S1|M0|b3",
+      "arm_id": "L-std|S1|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-std|S3|M2|b1",
+      "arm_id": "L-std|S3|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S2|M1|b2",
+      "arm_id": "L-na|S2|M1",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 3584,
+      "num_randomizations": 56,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S2|M1|b3",
+      "arm_id": "L-na|S2|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S3|M2|b3",
+      "arm_id": "L-std|S3|M2",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 1216,
+      "num_randomizations": 19,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S0|M2|b2",
+      "arm_id": "L-na|S0|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S3|M1|b3",
+      "arm_id": "L-std|S3|M1",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 3712,
+      "num_randomizations": 58,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S3|M2|b2",
+      "arm_id": "L-na|S3|M2",
+      "n_bases": 2,
+      "circuit_ids": [
+        "F1-ghz-n10-s0003",
+        "F1-ghz-n12-s0004",
+        "F1-graph-n12-s0013",
+        "F2-clifford-n08-d2-s0002",
+        "F2-clifford-n10-d4-s0012",
+        "F5-hea-r2-n04-s0007",
+        "F5-hea-r3-n04-s0014",
+        "F5-hea-r3-n10-s0017",
+        "F6-twin-hea-r1-n08-s0005"
+      ],
+      "default_shots": 1152,
+      "num_randomizations": 18,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-std|S3|M0|b3",
+      "arm_id": "L-std|S3|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S1|M2|b1",
+      "arm_id": "L-na|S1|M2",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 1024,
+      "num_randomizations": 16,
+      "shots_per_randomization": 64,
+      "trex_randomizations": 16
+    },
+    {
+      "job_key": "L-na|S0|M0|b1",
+      "arm_id": "L-na|S0|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": null,
+      "shots_per_randomization": null,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S2|M0|b1",
+      "arm_id": "L-na|S2|M0",
+      "n_bases": 1,
+      "circuit_ids": [
+        "F2-clifford-n08-d4-s0011",
+        "F3-mirror-n04-d2-s0000",
+        "F3-mirror-n10-d4-s0012",
+        "F4-qaoa-p1-n04-s0000",
+        "F4-qaoa-p1-n12-s0004",
+        "F4-qaoa-p2-n10-s0010"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    },
+    {
+      "job_key": "L-na|S2|M0|b3",
+      "arm_id": "L-na|S2|M0",
+      "n_bases": 3,
+      "circuit_ids": [
+        "F6-twin-qaoa-p1-n10-s0006"
+      ],
+      "default_shots": 4096,
+      "num_randomizations": 64,
+      "shots_per_randomization": 64,
+      "trex_randomizations": null
+    }
+  ],
+  "evaluations": 384,
+  "seconds_per_evaluation": 2.525,
+  "est_qpu_seconds": 969.5999999999999,
+  "est_minutes": 16.16,
+  "phase_cap_minutes": 20.0,
+  "review": {
+    "reviewed_by": "Sumit Tapas Chongder",
+    "reviewed_utc": "2026-12-04T15:21:33+00:00",
+    "content_sha256": "2d42ed26bc09968a71677a8a7df3099e66a915f5e3155e4b01c955ce3cd5925b"
+  }
+}
