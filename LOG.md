@@ -70,6 +70,7 @@ One entry per week: done, next, blocked. Newest first.
   `tests/test_ideal_values.py`: 865 tests pass (ideal values vs statevector,
   n = 4-10, 3 seeds, tolerance 1e-9). Full suite: ~1157 passed. CI: green.
   `qrace-bench verify` on the smoke suite: passed.
+- 4 Dec 2026: D1.6 pilot measured 2.52 s/evaluation (plan 1.5 s). Phase-1 QPU cap raised from 12 to 20 min, approved by Sumit; oracle batch 16 × 24 completed, 17.97 QPU min used in total.
 
 ### Next
 - Week-1 smoke tests: GHZ through the arms on FakeMarrakesh.
