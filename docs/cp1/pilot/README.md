@@ -47,7 +47,7 @@ test.
 Figures: [`heatmaps/heatmap_<variant>.png`](heatmaps/) (PDF alongside); numbers: `heatmaps/h1_<variant>.md|json`;
 per-cell values: `heatmaps/heatmap_<variant>_y.csv`.
 
-## Finding for the lead: exponential ZNE (M2) is unstable
+## Finding for the lead: exponential ZNE (M2) is unstable (resolved 4 Dec 2026)
 
 | Mitigation | Rows with a non-finite estimate | Rows capped at MSE = 4 (y = log10 4) |
 |---|---|---|
@@ -62,6 +62,22 @@ open decision (c) in the CHANGES file urgent: **decide before the QPU oracle bat
 whether to keep the pre-specified exponential extrapolator or use the fallback
 `("exponential", "linear")` in `arms.py` (Arpitha's file; one line plus a test). Arms must not change
 after hardware oracle data exist. The QPU pilot (step 6) includes one M2 arm per layout and can run first.
+
+**Resolved (4 Dec 2026).** M2 now uses `("exponential", "linear")`: the Estimator uses the linear fit when the
+exponential fit fails. Confirmed by the lead; locked by `tests/test_arms.py::test_zne_uses_exponential_with_linear_fallback`.
+The 20.3 % / 36.4 % unstable M2 rows above come from this pilot, which ran with exponential only; D1.6 and the
+D2.1 dataset use the fallback. Check on GHZ-4 (`F1-ghz-n04-s0000`, regime A, all 8 M2 arms): exponential only
+5/8 at the error cap; with the fallback 0/8 (y from −2.80 to −4.98), and the 3 fits that already worked are unchanged.
+
+## Comparison with hardware (D1.7, 4 Dec 2026)
+
+| | Circuits | Distinct best arms | Cross-fitted regret | Regret of B1 |
+|---|---|---|---|---|
+| Simulation, regime A (this pilot) | 67 | 22 | 0.32 [0.23, 0.41] | 0.70 [0.57, 0.84] |
+| **IBM hardware (`ibm_marrakesh`)** | 16 | 10 | **0.31 [0.18, 0.44]** | 0.75 [0.53, 1.01] |
+
+Hardware details: [`../h1_hw.md`](../h1_hw.md), [`../heatmap_hw.png`](../heatmap_hw.png). The hardware set has only
+16 circuits and one run per arm: an early signal, not the pre-registered test (48 circuits, Phase 2).
 
 ## Reproduce
 

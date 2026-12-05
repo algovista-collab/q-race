@@ -1,4 +1,4 @@
-# Checkpoint 1: acceptance evidence for D1.1 and D1.2
+# Checkpoint 1: acceptance evidence (D1.1–D1.8)
 
 This file records how each "done when…" condition of the Checkpoint-1 deliverables
 was checked. Laptop and CI results come from the project log (`LOG.md`); *local*
@@ -78,7 +78,7 @@ these 37 features.
 | QRD contract (schema 1.0), validation, sealed held-out split | `qrace.data`; `tests/test_data.py` | ✅ |
 | Pipeline and CLI with per-task checkpoints; SLURM job array | `qrace.pipeline`, `slurm/qrd_pilot.sbatch`; `tests/test_pipeline.py` | ✅ |
 | Local sample (regime A, 26 training circuits with ≤ 6 qubits, 24 arms; 2-core cloud machine): 624 schema-valid rows, 2.2–2.5 s per row (one thread per process) | [`sim_sample/`](sim_sample/) (data, summary, shard logs) | ✅ |
-| Finding: exponential ZNE (M2) returned non-finite estimates in 42 of 208 M2 rows (observables with ideal value ≈ 0); `y` is capped at log10(4) and `n_nonfinite` records it | `qrace.data.MSE_CAP`; `tests/test_data.py::test_unphysical_estimates_are_capped` | ✅ · ☐ lead decision (see CHANGES file) |
+| Finding: exponential ZNE (M2) returned non-finite estimates in 42 of 208 M2 rows (observables with ideal value ≈ 0); `y` is capped at log10(4) and `n_nonfinite` records it | `qrace.data.MSE_CAP`; `tests/test_data.py::test_unphysical_estimates_are_capped` | ✅ · resolved 4 Dec 2026: `arms.py` uses `("exponential", "linear")` (linear fit when the exponential fit fails); confirmed by the lead; locked by `tests/test_arms.py::test_zne_uses_exponential_with_linear_fallback`. GHZ-4 check (regime A, 8 M2 arms): exponential only 5/8 at the cap, fallback 0/8. The D1.5 pilot ran with exponential only. |
 | **Pilot dataset ≥ 10k rows on HPC; seconds per row measured on HPC** | IIT Jodhpur HPC, 29–30 Nov 2026 (`slurm/iitj/`, 40 workers + 19 helpers, 1 CPU each): `qrace-data validate` → **OK: 16,080 rows, 67 circuits, all 10 noise variants**; **109.4 s per row** (one thread; 4–6 qubits ≈ 2 s, 12 qubits ≈ 100–300 s, 14 qubits up to many hours per 24-row task); ≈ 486 CPU-hours. Active-qubit limit 14 (wider layouts are hardware-only; 75 skipped layouts in `run_info.json`). Early H1 signal (simulation): cross-fitted regret 0.21–0.44 decades, CI > 0 in all 10 variants. | ✅ · [`pilot/`](pilot/) |
 
 ## D1.6 QPU pilot and first oracle batch
@@ -87,11 +87,11 @@ these 37 features.
 
 | Check | Evidence | Result |
 |---|---|---|
-| Manifests: pilot 10 circuits × 8 arms = 80 evaluations (2.0 min); oracle batch 16 × 24 = 384 (9.6 min); total 11.6 min ≤ 12 | `qrace-qpu plan`; `tests/test_qpu.py::test_phase1_selection_matches_the_deliverables` | ✅ |
+| Manifests: pilot 10 circuits × 8 arms = 80 evaluations (2.0 min); oracle batch 16 × 24 = 384 (9.6 min); total 11.6 min ≤ 12 | `qrace-qpu plan`; `tests/test_qpu.py::test_phase1_selection_matches_the_deliverables` | ✅ (plan at 1.5 s per evaluation; the measured 2.52 s exceeded it, see the hardware row) |
 | Review gate (approval hash, edits invalidate it), confirm flag, backend check, budget, held-out refusal | `tests/test_qpu.py` | ✅ |
 | Dry run of the complete pilot manifest on `FakeMarrakesh` (80 evaluations, schema-valid) | 28 Nov 2026, 3 min 56 s on 2 cores | ✅ |
 | Collection: job IDs, snapshot ID, apportioned QPU seconds, QPU log with minutes left | `tests/test_qpu.py::test_dry_run_and_collect` (simulated service) | ✅ |
-| **QPU pilot and oracle batch on hardware** | runbook: [`qpu/README.md`](../../qpu/README.md) | ☐ after lead approval (Arpitha's account, her agreement) |
+| **QPU pilot and oracle batch on hardware** | `ibm_marrakesh`, 4 Dec 2026, Arpitha's account, plans approved by the lead. Pilot `P1-pilot-20261204T150240Z-df7b27`: 80 evaluations, 24 jobs, 202 QPU s → **2.52 s per evaluation** (plan 1.5 s). Decision gate triggered (oracle 16.16 min + 3.37 min used > 12-min cap); the lead approved raising the Phase-1 cap to 20 min. Oracle `P1-oracle1-20261204T152125Z-1092fd`: 384 evaluations, 72/72 jobs DONE. **17.97 QPU min in total.** Job IDs: `qpu/runs/*/submission.json`; calibration snapshots: `qpu/snapshots/`; rows: `qpu/results/train/`; log: `qpu/QPU_LOG.csv`; record: [`experiments/d1_6_qpu_pilot/README.md`](../../experiments/d1_6_qpu_pilot/README.md) | ✅ |
 
 ## D1.7 First result: hardware heatmap
 
@@ -102,7 +102,7 @@ these 37 features.
 | `qrace-eval heatmap`: regret heatmap (PNG + PDF), table (CSV), H1 statistics (JSON + Markdown) with bootstrap CIs | `qrace.eval`; `tests/test_eval.py` | ✅ |
 | Shot-noise-aware H1 check (cross-fitted regret; the plain regret is biased upwards by picking the best of 24 noisy values) | `qrace.eval.h1_crossfit`; `tests/test_eval.py::test_crossfit_separates_real_heterogeneity_from_shot_noise` | ✅ |
 | Demonstrated on the local simulation sample (regime A, 26 circuits, 624 rows): 15 distinct best arms; best fixed arm `L-na\|S0\|M1`; cross-fitted regret 0.30 [0.17, 0.44] decades | [`sim_sample/heatmap_A.png`](sim_sample/heatmap_A.png), [`sim_sample/h1_A.md`](sim_sample/h1_A.md) | ✅ (simulation, not hardware) |
-| **Hardware heatmap** | `qrace-eval heatmap --data qpu/results --regime hw --out docs/cp1` | ☐ after D1.6 |
+| **Hardware heatmap** | `qrace-eval heatmap --data qpu/results --regime hw --out docs/cp1` → [`heatmap_hw.png`](heatmap_hw.png) (PDF alongside), [`h1_hw.md`](h1_hw.md): 16 circuits × 24 arms, 10 distinct best arms; best fixed arm `L-na\|S2\|M2` (oracle on 1/16), regret 0.48 [0.29, 0.57]; **cross-fitted regret 0.31 [0.18, 0.44]** (early H1 signal on hardware, not the pre-registered test); B1 regret 0.75 [0.53, 1.01] | ✅ |
 
 ## D1.8 Related-work table v1 and pre-registration draft v0
 
@@ -111,11 +111,11 @@ these 37 features.
 | Related-work table v1 (9 research works, 5 Qiskit Functions, IBM primitives; claims-to-hypotheses map) | [`docs/RELATED_WORK.md`](../RELATED_WORK.md) | ✅ draft · ☐ lead review |
 | Pre-registration draft v0 (hypotheses, tests, frozen items, blind-circuit rule, exclusions) | [`PREREGISTRATION.md`](../../PREREGISTRATION.md) | ✅ draft · ☐ lead review |
 
-## Whole repository (28 Nov 2026, *local*)
+## Whole repository
 
 | Check | Result |
 |---|---|
-| Tests | 1,461 passed, 1 skipped (by design), on Python 3.11 and 3.12 (30 Nov, with D1.4 by Arpitha) |
+| Tests | 1,461 passed, 1 skipped (by design), on Python 3.11 and 3.12 (30 Nov, with D1.4 by Arpitha); 1,479 passed, 1 skipped on Windows, Python 3.12 (5 Dec, after D1.6), CI green |
 | Statement coverage | 93 % (`qrace.qpu` 77 %: the real-hardware submission path needs a QPU) |
 | Lint | `ruff check src tests`: clean |
 | Package | sdist and wheel build; `twine check` passes; 4 console scripts |
