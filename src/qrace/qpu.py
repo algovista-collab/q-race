@@ -77,9 +77,10 @@ __all__ = [
     "verify_approval",
 ]
 
-ALLOCATION_MINUTES = 120.0
-#: Planned QPU minutes per phase (Deliverables v1.4: P1 11.6 -> cap 12, P2 32.4, P3 40).
-PHASE_CAPS_MINUTES = {"P1": 12.0, "P2": 32.4, "P3": 40.0}
+ALLOCATION_MINUTES = 170.0
+#: Planned QPU minutes per phase (Deliverables v1.4: P2 32.4, P3 40). P1 raised from 12 to 20 min
+#: on 4 Dec 2026 with lead approval, after the pilot measured 2.52 s per evaluation (plan 1.5 s).
+PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 32.4, "P3": 40.0}
 #: Planning assumption (Project Guide §10); replaced by the measured value after the P1 pilot.
 SECONDS_PER_EVALUATION = 1.5
 #: Arms of the cost-calibration pilot: both layouts x {none, DD+TREX, twirl+TREX, DD+twirl+ZNE}.

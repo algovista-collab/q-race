@@ -81,7 +81,7 @@ def test_budget(tmp_path):
     m = qpu.load_manifest(_manifest(tmp_path))
     qpu.check_budget(m, tmp_path / "log.csv", phase_used=0.0)
     with pytest.raises(qpu.BudgetError):
-        qpu.check_budget(m, tmp_path / "log.csv", phase_used=12.0)
+        qpu.check_budget(m, tmp_path / "log.csv", qpu.PHASE_CAPS_MINUTES["P1"])
 
 
 def test_dry_run_and_collect(tmp_path):
@@ -131,7 +131,7 @@ def test_dry_run_and_collect(tmp_path):
     assert np.allclose(df["qpu_seconds"], 3.0)
     with (tmp_path / "QPU_LOG.csv").open() as fh:
         log = list(csv.DictReader(fh))
-    assert len(log) == 2 and float(log[-1]["minutes_left"]) == pytest.approx(120 - 6 / 60)
+    assert len(log) == 2 and float(log[-1]["minutes_left"]) == pytest.approx(qpu.ALLOCATION_MINUTES - 6 / 60)
     assert qpu.minutes_used(tmp_path / "QPU_LOG.csv") == pytest.approx(0.1)
 
 
