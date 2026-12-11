@@ -14,16 +14,18 @@ hardware**. We write "to our knowledge, no prior work jointly…", never "first"
 
 Legend: ● addressed · ◐ partly / in a limited setting · ○ not addressed.
 
+* "Compile" = the method chooses how the circuit is compiled (● layout, routing and/or optimisation passes;
+  ◐ qubit layout only).
 * "Real-HW eval." = the method itself was evaluated on real quantum hardware (● full, ◐ limited, e.g. a small
   test or only part of the method). Being able to run on hardware does not count.
-* "Budget" = QPU cost enters the decision (● cost computed from real executions, ◐ cost is only a fixed number assigned to each option, not linked to real QPU time).
+* "Budget" = QPU cost enters the decision (● cost computed from real executions, ◐ abstract cost label).
   Reporting the cost afterwards does not count.
 * "Open" = the method's code is public under a licence (◐ partly public or no licence; "on request" = ○).
 
 | Work | Compile | Suppress | Mitigate | Per circuit | Real-HW eval. | Budget | Open | What it does | How Q-RACE differs |
 |---|---|---|---|---|---|---|---|---|---|
 | MQT Predictor [2, 3] | ● | ○ | ○ | ● | ○ | ○ | ● | ML picks the device and the compilation (preset options in [3], RL-built pass sequences in [2]) by a figure of merit computed from calibration data or circuit structure; no circuit is executed | Q-RACE takes the device as given and chooses layout, suppression and mitigation, scored by measured error at equal cost (simulation and hardware); expected fidelity (ESP) is one of its features, not its target |
-| Mapomatic [6] | ● | ○ | ○ | ● | ● | ○ | ● | Scores candidate layouts with calibration data | Mapomatic-style (VF2PostLayout): Qiskit's default layout (L-std) already includes Mapomatic's method via VF2PostLayout, a lighter built-in version that scores error rates, not T1/T2. Q-RACE's L-na extends it by scoring the full transpiled circuit with ESP plus idle decay (T2), with a routing fallback when no SWAP-free placement exists. Layout is one of Q-RACE's three layers |
+| Mapomatic [6] | ◐ | ○ | ○ | ● | ● | ○ | ● | Scores candidate layouts with calibration data | Mapomatic-style (VF2PostLayout): Qiskit's default layout (L-std) already includes Mapomatic's method via VF2PostLayout, a lighter built-in version that scores error rates, not T1/T2. Q-RACE's L-na extends it by scoring the full transpiled circuit with ESP plus idle decay (T2), with a routing fallback when no SWAP-free placement exists. Layout is one of Q-RACE's three layers |
 | Mitiq Calibrator [4] | ○ | ○ | ● | ○ | ○ | ○ | ● | Runs ZNE/PEC strategies on benchmark circuits with known answers (GHZ, W, RB, mirror), then applies the single best one to any user circuit on that backend; documentation examples use simulators | Benchmark-level (≈ device-level) choice = our baseline **B4**. Q-RACE chooses per circuit, across layout, suppression and mitigation, at equal cost, and probes with an ISA twin of the user's own circuit instead of generic benchmarks |
 | QuEst [5] | ○ | ○ | ○ | ● | ● | ○ | ● | Graph transformer predicts circuit fidelity | Predicts reliability but chooses no strategy |
 | Learned DD, GADD [7] | ○ | ◐ | ○ | ● | ● | ○ | ● | Genetic search for DD sequences in dynamic circuits | One technique (DD) searched in depth; Q-RACE selects across layers |
@@ -31,7 +33,7 @@ Legend: ● addressed · ◐ partly / in a limited setting · ○ not addressed.
 | GSC-QEMit [9] | ○ | ○ | ◐ | ◐ | ○ | ◐ | ○ | Telemetry-driven bandit (context clustering + fidelity forecast + Thompson sampling) picks a mitigation intensity (none/moderate/severe) each cycle under drifting noise, with a cost penalty | Abstract intensity levels in simulation only (SEVERE = lower simulator noise); no real QEM methods and no hardware. Q-RACE chooses concrete layout, suppression and mitigation per circuit, measured on IBM hardware at equal cost |
 | ML-QEM, Liao et al. [10] | ○ | ○ | ◐ | ● | ● | ○ | ● | ML model (random forest best) maps a circuit's noisy expectation values and gate counts to corrected values; trained per circuit family, or by mimicking ZNE for large circuits | One mitigation method that replaces ZNE at lower runtime cost; chooses no strategy; could be an arm |
 | LTM AI-QEM [24] | ○ | ○ | ◐ | ● | ● | ○ | ○ | Pre-trained deep network (GCN-Transformer) predicts a correction factor per Pauli term from circuit, topology and calibration; no extra QPU time; Heron only | One mitigation technique, closed-source; optional baseline **B7** |
-| **Q-RACE (ours)** | ● | ● | ● | ● | ● | ● | ● | Joint per-circuit selection of 24 arms at equal cost, budgeted probing with ISA twins, oracle regret on IBM Heron | |
+| **Q-RACE (ours)** | ◐ | ● | ● | ● | ● | ● | ● | Joint per-circuit selection of 24 arms (2 layouts × 4 suppression × 3 mitigation) at equal cost, budgeted probing with ISA twins, oracle regret on IBM Heron | |
 
 ### Commercial Qiskit Functions (circuit functions), catalogue read on 28 November 2026
 
