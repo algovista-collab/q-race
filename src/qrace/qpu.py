@@ -66,6 +66,7 @@ __all__ = [
     "approve",
     "build_manifest",
     "calibration_snapshot",
+    "circuit_fingerprint",
     "collect",
     "dry_run",
     "load_manifest",
@@ -144,6 +145,38 @@ def select_oracle_circuits(seed: int = 2026, exclude: Iterable[str] = ()) -> lis
     return _stratified(pool, quota, max_qubits=12, seed=seed, tag="oracle-1")
 
 
+def circuit_fingerprint(inst: BenchmarkInstance) -> str:
+    """Hash of the circuit's gates, qubits and angles (not its observables or id).
+
+    Some instances share an identical circuit and differ only in their observables (for example every
+    n-qubit GHZ state). On hardware such a copy adds little new information, so Phase-2 selections skip it.
+    """
+    c = inst.circuit
+    body = [
+        (
+            ins.operation.name,
+            tuple(c.find_bit(q).index for q in ins.qubits),
+            tuple(f"{float(p):.12g}" for p in ins.operation.params),
+        )
+        for ins in c.data
+    ]
+    return hashlib.sha256(repr((c.num_qubits, body)).encode()).hexdigest()
+
+
+def _new_circuits(exclude: Iterable[str], seed: int) -> list[BenchmarkInstance]:
+    """``full``-suite instances whose circuit differs from every excluded or already-run circuit, one per circuit."""
+    suite = build_suite("full")
+    skip_ids = set(used_circuit_ids(seed)) | set(exclude)
+    seen = {circuit_fingerprint(i) for i in suite if i.circuit_id in skip_ids}
+    pool = []
+    for inst in sorted(suite, key=lambda i: i.circuit_id):
+        fp = circuit_fingerprint(inst)
+        if inst.circuit_id not in skip_ids and fp not in seen:
+            seen.add(fp)
+            pool.append(inst)
+    return pool
+
+
 def used_circuit_ids(seed: int = 2026) -> list[str]:
     """Circuits already run on hardware in P1 (pilot and oracle batch 1), in a fixed order."""
     pilot = select_pilot_circuits(seed)
@@ -157,9 +190,9 @@ def select_oracle2_circuits(seed: int = 2026, exclude: Iterable[str] = ()) -> li
     Drawn from the ``full`` suite (the pilot suite has too few unused circuits per family), training
     families F1-F6 only, at most 12 qubits like batch 1, and never a circuit already run on hardware.
     The full suite contains every pilot-suite circuit, so D2.1 has simulation rows for all 48.
+    A circuit identical to one already run (same gates, different observables) is skipped.
     """
-    skip = set(used_circuit_ids(seed)) | set(exclude)
-    pool = [i for i in build_suite("full") if i.circuit_id not in skip]
+    pool = _new_circuits(exclude, seed)
     quota = {"F1": 6, "F2": 6, "F3": 4, "F4": 6, "F5": 6, "F6": 4}
     return _stratified(pool, quota, max_qubits=12, seed=seed, tag="oracle-2")
 
@@ -168,10 +201,9 @@ def select_b4_circuits(seed: int = 2026, exclude: Iterable[str] = ()) -> list[Be
     """6 benchmark circuits for baseline B4, device-level calibration (6 x 24 = 144 evaluations, D2.3).
 
     Mitiq-Calibrator style: generic benchmarks with known answers (GHZ/graph states, random Clifford,
-    mirror circuits), two of each, separate from every oracle circuit.
+    mirror circuits), two of each, separate from every oracle circuit (also by content).
     """
-    skip = set(used_circuit_ids(seed)) | set(exclude)
-    pool = [i for i in build_suite("full") if i.circuit_id not in skip]
+    pool = _new_circuits(exclude, seed)
     quota = {"F1": 2, "F2": 2, "F3": 2}
     return _stratified(pool, quota, max_qubits=12, seed=seed, tag="b4")
 

@@ -161,6 +161,11 @@ def test_phase2_selection_matches_the_deliverables():
     ids2, ids_b4 = {i.circuit_id for i in oracle2}, {i.circuit_id for i in b4}
     assert len(used) == 26 and len(oracle2) == 32 and len(b4) == 6 and len(drift) == 3
     assert not ids2 & used and not ids_b4 & used and not ids2 & ids_b4  # nothing runs twice
+    full_by_id = {i.circuit_id: i for i in build_suite("full")}
+    prints = [qpu.circuit_fingerprint(full_by_id[c]) for c in sorted(used)] + [
+        qpu.circuit_fingerprint(i) for i in oracle2 + b4
+    ]
+    assert len(set(prints[26:])) == 38 and not set(prints[26:]) & set(prints[:26])  # no identical circuit either
     assert all(i.split == "train" and i.n_qubits <= 12 for i in oracle2 + b4)  # never F7/F8 before the freeze
     assert {i.family for i in oracle2} == {"F1", "F2", "F3", "F4", "F5", "F6"}
     assert {i.family for i in b4} == {"F1", "F2", "F3"}
