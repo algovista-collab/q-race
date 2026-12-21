@@ -2,6 +2,44 @@
 
 One entry per week: done, next, blocked. Newest first.
 
+## Weeks 3–4 (1–20 Dec 2026): Checkpoint 1
+
+### Done
+- **CP1 update applied** (D1.4–D1.8 code, D1.5 pilot results, QPU notebook). After
+  `pip install -r requirements.lock`: 1,478 passed, 1 skipped. CI green after
+  ruff fixes in `tests/test_arms.py`.
+- **D1.5 pilot (simulation, IIT Jodhpur HPC):** 67 circuits x 24 arms x 10 noise
+  variants = 16,080 rows, ≈486 CPU-hours. In every variant 17–23 arms win somewhere;
+  best fixed arm 1.6–2.8x more error than per-circuit choice; IBM default 4–8x.
+- **M2 (ZNE):** extrapolator ("exponential", "linear") fallback since 30 Nov, with a
+  test. GHZ-4 check: exponential alone hit the error cap 5/8 times, fallback 0/8.
+- **D1.6 QPU pilot (ibm_marrakesh, 4–5 Dec):** 80 evaluations in 202 s
+  = 2.52 s/evaluation (plan 1.5 s). Decision gate triggered.
+- **D1.6 oracle batch 1:** 16 circuits x 24 arms = 384 evaluations, 72 jobs.
+  17.97 QPU min used in total. All 464 rows have job IDs and calibration snapshots.
+- **D1.7 hardware heatmap:** 10 of 24 arms win at least once. Best fixed arm
+  L-na|S2|M2: regret 0.48 [0.29, 0.57], cross-fitted 0.31 [0.18, 0.44] (CI excludes 0:
+  early H1 signal); it is the oracle for only 1 of 16 circuits. IBM default B1:
+  regret 0.75 [0.53, 1.01].
+- **DD check on hardware:** DD better than the same arm without DD in 86 of 192 pairs
+  (45 %, p = 0.17); helps on average in 6 of 16 circuits. Effect depends on the circuit.
+- **D1.8 related work:** every row checked against its paper, docs and code
+  (`docs/RELATED_WORK_CHECK.md`); table v2. ACCEPTANCE.md, pilot README and
+  design_decisions.md updated. Full suite: 1,479 passed, 1 skipped.
+- **CP1 presented:** decision GO.
+
+### Decisions
+- 4 Dec: P1 QPU cap 12 → 20 min, allocation 120 → 170 min (approved by Sumit).
+- 5 Dec: M2 uses the ("exponential", "linear") fallback.
+- Regime D gets quasi-static (slow) dephasing before D2.1, so DD can help in simulation.
+- Twirling's extra cost on some circuits is expected (extra pulses).
+
+### Next
+- Phase-2 QPU manifest (oracle batch 2: 32 circuits, B4: 6 circuits); submit after
+  approval; drift repeat #1.
+- Sumit: launch D2.1 on the HPC.
+- D2.3 baseline picks (B0–B5); D2.4 pipeline tested on the pilot data.
+
 ## Week 2 (24–30 Nov 2026)
 
 ### Done
@@ -24,7 +62,7 @@ One entry per week: done, next, blocked. Newest first.
     GHZ-4 on FakeMarrakesh; M1 and M2 change results versus M0; executed shots
     (counted in the simulator) match the shot plan; ISA twin keeps layout, CZ gates,
     all non-rz instructions and duration (F4, F5, F7, F8 x L-std, L-na) and is
-    Clifford. Full suite: <FILL IN> passed. CI: <FILL IN>.
+    Clifford.
 - **F7 regimes** (PR #1, Sumit): added the pure transverse-field Ising regime next
   to the three tilted-field regimes; F7 grid now cycles all regimes. Reviewed,
   tested locally, merged.
