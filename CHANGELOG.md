@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - Checkpoint 1 additions (28 Nov 2026; to be released as 0.2.0)
+## [0.2.0] - 2026-12-21 (code for D2.1)
 
 ### Added
 - `qrace.features` (Arpitha): feature extractor v1, 37 features (arm, circuit, timing, hardware, physics) (D1.4).

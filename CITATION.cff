@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use Q-RACE, please cite it as below."
 title: "Q-RACE: Quantum Reliability-Aware Compilation & Execution"
-version: 0.1.0
-date-released: 2026-11-26
+version: 0.2.0
+date-released: 2026-12-21
 license: Apache-2.0
 repository-code: "https://github.com/algovista-collab/q-race"
 authors:

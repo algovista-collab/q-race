@@ -24,6 +24,6 @@ eval
 Stage 1-3 models (``models``, ``select``) follow in Phase 2; see ``docs/ROADMAP.md``.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = ["__version__"]
