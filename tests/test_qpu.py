@@ -148,3 +148,48 @@ def test_cli_plan_writes_two_manifests(tmp_path, capsys):
     files = sorted(tmp_path.glob("*.json"))
     assert len(files) == 2
     assert "P1 total: 11.6 min" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------- Phase 2 (D2.2, D2.3)
+
+
+def test_phase2_selection_matches_the_deliverables():
+    used = set(qpu.used_circuit_ids())
+    oracle2 = qpu.select_oracle2_circuits()
+    b4 = qpu.select_b4_circuits(exclude=[i.circuit_id for i in oracle2])
+    drift = qpu.select_drift_circuits()
+    ids2, ids_b4 = {i.circuit_id for i in oracle2}, {i.circuit_id for i in b4}
+    assert len(used) == 26 and len(oracle2) == 32 and len(b4) == 6 and len(drift) == 3
+    assert not ids2 & used and not ids_b4 & used and not ids2 & ids_b4  # nothing runs twice
+    assert all(i.split == "train" and i.n_qubits <= 12 for i in oracle2 + b4)  # never F7/F8 before the freeze
+    assert {i.family for i in oracle2} == {"F1", "F2", "F3", "F4", "F5", "F6"}
+    assert {i.family for i in b4} == {"F1", "F2", "F3"}
+    assert {i.circuit_id for i in drift} <= used  # drift repeats re-run batch-1 circuits
+    assert [i.circuit_id for i in qpu.select_oracle2_circuits()] == [i.circuit_id for i in oracle2]  # deterministic
+    full = {i.circuit_id for i in build_suite("full")}
+    assert used | ids2 | ids_b4 <= full  # D2.1 simulates every hardware circuit too
+    spe = qpu.MEASURED_SECONDS_PER_EVALUATION
+    m2 = qpu.build_manifest(oracle2, ARMS, backend_name="ibm_test", phase="P2", purpose="oracle2", suite="full",
+                            seconds_per_evaluation=spe)
+    mb4 = qpu.build_manifest(b4, ARMS, backend_name="ibm_test", phase="P2", purpose="b4", suite="full",
+                             seconds_per_evaluation=spe)
+    assert (m2["evaluations"], mb4["evaluations"]) == (768, 144)
+    assert sum(len(j["circuit_ids"]) for j in m2["jobs"]) == 768
+    assert m2["est_minutes"] + mb4["est_minutes"] == pytest.approx(912 * 2.52 / 60, abs=0.02)
+    assert set(qpu._instances(m2)) == ids2  # the manifest can be executed from its suite
+
+
+def test_plan_p2_and_drift_cli(tmp_path, capsys):
+    out = tmp_path / "manifests"
+    assert qpu.main(["plan-p2", "--backend", "ibm_test", "--out", str(out), "--qpu-dir", str(tmp_path)]) == 0
+    assert qpu.main(["plan-drift", "--backend", "ibm_test", "--out", str(out), "--qpu-dir", str(tmp_path)]) == 0
+    files = sorted(p.name for p in out.glob("*.json"))
+    assert [f.split("-")[1] for f in files] == ["b4", "drift", "oracle2"]
+    text = capsys.readouterr().out
+    assert "768 evaluations" in text and "144 evaluations" in text and "72 evaluations" in text
+    assert "WARNING: over the P2 cap" in text  # 38.3 min > 32.4 until the lead raises the cap
+    for p in out.glob("*.json"):
+        m = qpu.load_manifest(p)
+        assert m["phase"] == "P2" and m["seconds_per_evaluation"] == 2.52
+        with pytest.raises(qpu.ReviewError, match="not approved"):
+            qpu.verify_approval(m)

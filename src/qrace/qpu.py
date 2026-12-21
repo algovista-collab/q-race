@@ -58,6 +58,7 @@ from qrace.run import compact, count_bases, transpile_for_arm
 
 __all__ = [
     "ALLOCATION_MINUTES",
+    "MEASURED_SECONDS_PER_EVALUATION",
     "PHASE_CAPS_MINUTES",
     "SECONDS_PER_EVALUATION",
     "BudgetError",
@@ -71,8 +72,12 @@ __all__ = [
     "main",
     "minutes_used",
     "save_manifest",
+    "select_b4_circuits",
+    "select_drift_circuits",
+    "select_oracle2_circuits",
     "select_oracle_circuits",
     "select_pilot_circuits",
+    "used_circuit_ids",
     "submit",
     "verify_approval",
 ]
@@ -83,6 +88,8 @@ ALLOCATION_MINUTES = 170.0
 PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 32.4, "P3": 40.0}
 #: Planning assumption (Project Guide §10); replaced by the measured value after the P1 pilot.
 SECONDS_PER_EVALUATION = 1.5
+#: Measured by the P1 pilot on ibm_marrakesh (4 Dec 2026: 80 evaluations in 202 s). Used for every P2 plan.
+MEASURED_SECONDS_PER_EVALUATION = 2.52
 #: Arms of the cost-calibration pilot: both layouts x {none, DD+TREX, twirl+TREX, DD+twirl+ZNE}.
 PILOT_ARMS = tuple(Arm.from_id(f"{lay}|{rest}") for lay in LAYOUTS for rest in ("S0|M0", "S1|M1", "S2|M1", "S3|M2"))
 QPU_DIR = Path("qpu")
@@ -135,6 +142,49 @@ def select_oracle_circuits(seed: int = 2026, exclude: Iterable[str] = ()) -> lis
     pool = [i for i in build_suite("pilot") if i.circuit_id not in skip]
     quota = {"F1": 3, "F2": 3, "F3": 2, "F4": 3, "F5": 3, "F6": 2}
     return _stratified(pool, quota, max_qubits=12, seed=seed, tag="oracle-1")
+
+
+def used_circuit_ids(seed: int = 2026) -> list[str]:
+    """Circuits already run on hardware in P1 (pilot and oracle batch 1), in a fixed order."""
+    pilot = select_pilot_circuits(seed)
+    oracle = select_oracle_circuits(seed, exclude=[i.circuit_id for i in pilot])
+    return [i.circuit_id for i in pilot + oracle]
+
+
+def select_oracle2_circuits(seed: int = 2026, exclude: Iterable[str] = ()) -> list[BenchmarkInstance]:
+    """32 more training circuits for the second oracle batch (32 x 24 = 768 evaluations, D2.2).
+
+    Drawn from the ``full`` suite (the pilot suite has too few unused circuits per family), training
+    families F1-F6 only, at most 12 qubits like batch 1, and never a circuit already run on hardware.
+    The full suite contains every pilot-suite circuit, so D2.1 has simulation rows for all 48.
+    """
+    skip = set(used_circuit_ids(seed)) | set(exclude)
+    pool = [i for i in build_suite("full") if i.circuit_id not in skip]
+    quota = {"F1": 6, "F2": 6, "F3": 4, "F4": 6, "F5": 6, "F6": 4}
+    return _stratified(pool, quota, max_qubits=12, seed=seed, tag="oracle-2")
+
+
+def select_b4_circuits(seed: int = 2026, exclude: Iterable[str] = ()) -> list[BenchmarkInstance]:
+    """6 benchmark circuits for baseline B4, device-level calibration (6 x 24 = 144 evaluations, D2.3).
+
+    Mitiq-Calibrator style: generic benchmarks with known answers (GHZ/graph states, random Clifford,
+    mirror circuits), two of each, separate from every oracle circuit.
+    """
+    skip = set(used_circuit_ids(seed)) | set(exclude)
+    pool = [i for i in build_suite("full") if i.circuit_id not in skip]
+    quota = {"F1": 2, "F2": 2, "F3": 2}
+    return _stratified(pool, quota, max_qubits=12, seed=seed, tag="b4")
+
+
+def select_drift_circuits(seed: int = 2026) -> list[BenchmarkInstance]:
+    """3 circuits of oracle batch 1, re-run with all 24 arms on two other days (2 x 72 = 144 evaluations, D2.2).
+
+    One GHZ/graph state, one QAOA and one hardware-efficient ansatz circuit, so both Clifford and
+    non-Clifford structures are covered. They come from batch 1 because it already has day-0 data.
+    """
+    pilot = select_pilot_circuits(seed)
+    oracle = select_oracle_circuits(seed, exclude=[i.circuit_id for i in pilot])
+    return _stratified(oracle, {"F1": 1, "F4": 1, "F5": 1}, max_qubits=12, seed=seed, tag="drift")
 
 
 # --------------------------------------------------------------------------- manifests
@@ -650,6 +700,64 @@ def _cmd_plan(args) -> int:
     return 0
 
 
+def _print_plan(path: Path, m: dict[str, Any]) -> None:
+    print(
+        f"{path}: {len(m['circuits'])} circuits x {len(m['arms'])} arms = {m['evaluations']} evaluations, "
+        f"{len(m['jobs'])} jobs, est. {m['est_minutes']} min"
+    )
+
+
+def _check_p2_plan(total: float, log_path: Path) -> None:
+    used = _phase_minutes(log_path, "P2")
+    cap = PHASE_CAPS_MINUTES["P2"]
+    print(f"P2: {used:.2f} min used + {total:.2f} min planned = {used + total:.2f} of {cap} min (cap)")
+    if used + total > cap:
+        print(
+            "WARNING: over the P2 cap. Submission will be refused until the lead approves a higher cap "
+            "(PHASE_CAPS_MINUTES['P2'] in qpu.py)."
+        )
+
+
+def _cmd_plan_p2(args) -> int:
+    oracle2 = select_oracle2_circuits(args.seed)
+    b4 = select_b4_circuits(args.seed, exclude=[i.circuit_id for i in oracle2])
+    out = Path(args.out)
+    total = 0.0
+    for insts, purpose in ((oracle2, "oracle2"), (b4, "b4")):
+        m = build_manifest(
+            insts,
+            ARMS,
+            backend_name=args.backend,
+            phase="P2",
+            purpose=purpose,
+            suite="full",
+            seed=args.seed,
+            seconds_per_evaluation=args.seconds_per_eval,
+        )
+        _print_plan(save_manifest(m, out / f"{m['manifest_id']}.json"), m)
+        total += m["est_minutes"]
+    _check_p2_plan(total, Path(args.qpu_dir) / "QPU_LOG.csv")
+    print("Next: dry-run each manifest, then the lead reviews and approves it before submission.")
+    return 0
+
+
+def _cmd_plan_drift(args) -> int:
+    m = build_manifest(
+        select_drift_circuits(args.seed),
+        ARMS,
+        backend_name=args.backend,
+        phase="P2",
+        purpose="drift",
+        suite="pilot",
+        seed=args.seed,
+        seconds_per_evaluation=args.seconds_per_eval,
+    )
+    _print_plan(save_manifest(m, Path(args.out) / f"{m['manifest_id']}.json"), m)
+    _check_p2_plan(m["est_minutes"], Path(args.qpu_dir) / "QPU_LOG.csv")
+    print("Run one drift manifest on each of two days other than the oracle day (build a new one each day).")
+    return 0
+
+
 def _cmd_approve(args) -> int:
     m = approve(args.manifest, args.reviewer)
     print(f"approved by {m['review']['reviewed_by']} ({m['review']['content_sha256'][:12]}...)")
@@ -705,6 +813,22 @@ def main(argv: Iterable[str] | None = None) -> int:
         help="QPU seconds per evaluation (1.5 until the pilot has measured it)",
     )
     sp.set_defaults(func=_cmd_plan)
+    for name, func, text in (
+        ("plan-p2", _cmd_plan_p2, "write the Phase-2 manifests: oracle batch 2 (32 circuits) and B4 (6 circuits)"),
+        ("plan-drift", _cmd_plan_drift, "write one drift-repeat manifest (3 batch-1 circuits x 24 arms)"),
+    ):
+        sp = sub.add_parser(name, help=text)
+        sp.add_argument("--backend", required=True, help="e.g. ibm_marrakesh")
+        sp.add_argument("--out", default=str(QPU_DIR / "manifests" / "P2"))
+        sp.add_argument("--qpu-dir", default=str(QPU_DIR))
+        sp.add_argument("--seed", type=int, default=2026)
+        sp.add_argument(
+            "--seconds-per-eval",
+            type=float,
+            default=MEASURED_SECONDS_PER_EVALUATION,
+            help="QPU seconds per evaluation (default: 2.52, measured by the P1 pilot)",
+        )
+        sp.set_defaults(func=func)
     sp = sub.add_parser("approve", help="lead only: record approval after reviewing the manifest")
     sp.add_argument("manifest")
     sp.add_argument("--reviewer", required=True)
