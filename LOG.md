@@ -31,13 +31,20 @@ One entry per week: done, next, blocked. Newest first.
 ### Decisions
 - 4 Dec: P1 QPU cap 12 → 20 min, allocation 120 → 170 min (approved by Sumit).
 - 5 Dec: M2 uses the ("exponential", "linear") fallback.
-- Regime D gets quasi-static (slow) dephasing before D2.1, so DD can help in simulation.
+- 21 Dec: regime D stays as it is for D2.1 (no slow-noise addition). Hardware: DD beat
+  no-DD in 45 % of pairs (p = 0.17); pilot simulation, regime D: 49 %. The simulation
+  already matches the hardware; adding slow noise would bias the training data toward DD.
+  If oracle batch 2 shows DD clearly helping on some circuit types, add a separate
+  variant D-slow (~10 % of the compute), no full rerun.
+- 21 Dec: D2.1 runs from tag `v0.2.0-d2.1` (current main: D1.4 features, new L-na
+  score, M2 fallback). Sumit launches it on the HPC on 22–23 Dec (~4,200 CPU-hours,
+  4–5 days).
 - Twirling's extra cost on some circuits is expected (extra pulses).
 
 ### Next
-- Phase-2 QPU manifest (oracle batch 2: 32 circuits, B4: 6 circuits); submit after
-  approval; drift repeat #1.
-- Sumit: launch D2.1 on the HPC.
+- Phase-2 QPU manifests (oracle batch 2: 32 circuits, B4: 6 circuits): code pushed
+  (PR); submit after approval and a P2 cap decision; drift repeat #1.
+- Tag `v0.2.0-d2.1` by 23 Dec; Sumit launches D2.1 on the HPC.
 - D2.3 baseline picks (B0–B5); D2.4 pipeline tested on the pilot data.
 
 ## Week 2 (24–30 Nov 2026)
