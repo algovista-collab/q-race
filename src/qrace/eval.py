@@ -309,6 +309,9 @@ def main(argv: Iterable[str] | None = None) -> int:
         "--crossfit", type=int, default=200, help="pseudo-replicate pairs for the shot-noise check (0: off)"
     )
     sp.set_defaults(func=_cmd_heatmap)
+    from qrace.baselines import add_cli as _add_baselines_cli
+
+    _add_baselines_cli(sub)
     args = p.parse_args(list(argv) if argv is not None else None)
     return args.func(args)
 
