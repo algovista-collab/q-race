@@ -40,6 +40,16 @@ One entry per week: done, next, blocked. Newest first.
   score, M2 fallback). Sumit launches it on the HPC on 22–23 Dec (~4,200 CPU-hours,
   4–5 days).
 - Twirling's extra cost on some circuits is expected (extra pulses).
+- 22 Dec: P2 cap 32.4 → 55 min (approved by Sumit). The first P2 manifests (ibm_marrakesh)
+  showed git_sha fddb020+dirty: the only uncommitted change was this cap. They were approved
+  but never submitted.
+- 22 Dec: ibm_marrakesh is retired (not in the IBM QPU list; service.backends() on our
+  instance gives only ibm_fez and ibm_kingston). ibm_kingston becomes QPU A for the rest of
+  the project (better 2Q error than ibm_fez: 8.3e-4 vs 1.5e-3 best, 3.7e-3 vs 4.0e-3 layered;
+  readout similar; short queue). Oracle batch 2, B4, drift repeats and the blind test run on
+  ibm_kingston. The P1 data from ibm_marrakesh (pilot + 16-circuit oracle) stays and becomes
+  the second-device sample for H5.
+- 22 Dec: RU on the dashboard = QPU minutes (26.95 used = ~9 personal + 17.97 Q-RACE; 153 left).
 
 ### Next
 - Phase-2 QPU manifests (oracle batch 2: 32 circuits, B4: 6 circuits): code pushed
