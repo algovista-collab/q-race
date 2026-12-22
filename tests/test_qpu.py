@@ -192,7 +192,7 @@ def test_plan_p2_and_drift_cli(tmp_path, capsys):
     assert [f.split("-")[1] for f in files] == ["b4", "drift", "oracle2"]
     text = capsys.readouterr().out
     assert "768 evaluations" in text and "144 evaluations" in text and "72 evaluations" in text
-    assert "WARNING: over the P2 cap" in text  # 38.3 min > 32.4 until the lead raises the cap
+    assert "of 55.0 min (cap)" in text and "WARNING" not in text  # P2 cap raised to 55 min (22 Dec)
     for p in out.glob("*.json"):
         m = qpu.load_manifest(p)
         assert m["phase"] == "P2" and m["seconds_per_evaluation"] == 2.52
