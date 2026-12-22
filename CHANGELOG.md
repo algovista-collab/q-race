@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `qrace.baselines` and `qrace-eval baselines`: baselines B0-B5, each one's pick and regret for every
+  circuit; B3 physics rule (predicted bias^2 + variance from ESP, idle and readout features); B4 from a
+  separate calibration run (`--b4-data`) or from calibration circuits inside simulated data (`--b4-circuits`) (D2.3).
+- `qrace.models` and `qrace-eval stage1`: Stage-1 model (LightGBM ensemble, 5 seeds; mu = mean, sigma =
+  spread), leave-one-family-out / leave-one-regime-out / grouped k-fold evaluation with circuits grouped
+  (F6 twins with their source, identical structures), comparison with ridge, random forest, B3, the best
+  fixed arm and B1, bootstrap CIs, Wilcoxon test against the best fixed arm, uncertainty calibration curve (D2.4).
+- Optional extra `ml` (`lightgbm`, `scikit-learn`), included in `all`; `requirements.lock` regenerated
+  (only new packages added, existing pins unchanged).
+
 ## [0.2.0] - 2026-12-21 (code for D2.1)
 
 ### Added

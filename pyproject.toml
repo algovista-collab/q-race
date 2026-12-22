@@ -38,8 +38,10 @@ dependencies = [
 data = ["pandas>=2.2", "pyarrow>=16"]
 # Figures (D1.7 heatmap and paper figures).
 plot = ["matplotlib>=3.8"]
+# Stage-1 model and its comparisons (D2.4).
+ml = ["lightgbm>=4.5", "scikit-learn>=1.5"]
 dev = ["pytest", "pytest-cov>=5", "ruff>=0.8"]
-all = ["qrace[data,plot]"]
+all = ["qrace[data,plot,ml]"]
 
 [project.urls]
 Repository = "https://github.com/algovista-collab/q-race"

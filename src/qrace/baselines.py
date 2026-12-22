@@ -55,7 +55,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -355,12 +355,28 @@ def run_baselines(
     b4_regime: str | None = None,
     n_boot: int = 10_000,
     signal: float = 1.0,
+    b4_circuits: Sequence[str] | None = None,
 ) -> dict[str, Any]:
-    """Load rows, compute picks and summary, write ``baselines_<regime>.csv/.json/.md`` to ``out``."""
+    """Load rows, compute picks and summary, write ``baselines_<regime>.csv/.json/.md`` to ``out``.
+
+    B4's arm comes from ``b4_data`` (hardware: the separate B4 run) or from ``b4_circuits``
+    (simulation: those circuits inside ``data``, which are then not scored).
+    """
     from qrace.data import load_dataset
 
     df = load_dataset(data)
-    b4 = b4_arm(load_dataset(b4_data), b4_regime or regime) if b4_data else None
+    b4 = None
+    if b4_circuits:
+        # Simulation: the 6 calibration circuits are inside the same data. B4 is chosen on them,
+        # and they are left out of the scoring so that B4 never sees the circuits it is scored on.
+        ids = set(b4_circuits)
+        missing = ids - set(df["circuit_id"])
+        if missing:
+            raise ValueError(f"B4 circuits not in the data: {sorted(missing)}")
+        b4 = b4_arm(df[df["circuit_id"].isin(ids)], b4_regime or regime)
+        df = df[~df["circuit_id"].isin(ids)]
+    elif b4_data:
+        b4 = b4_arm(load_dataset(b4_data), b4_regime or regime)
     picks = baseline_picks(df, regime, b4=b4, signal=signal)
     summary = baseline_summary(picks, n_boot=n_boot)
     summary["b4_arm"] = b4
@@ -380,6 +396,11 @@ def add_cli(sub) -> None:
     sp.add_argument("--regime", default="hw", help="'hw' or a simulation variant such as 'A'")
     sp.add_argument("--b4-data", default=None, help="rows of the 6 B4 calibration circuits (omit before the B4 run)")
     sp.add_argument("--b4-regime", default=None, help="regime of the B4 rows (default: --regime)")
+    sp.add_argument(
+        "--b4-circuits",
+        default="",
+        help="simulation: comma-separated ids of the B4 circuits inside --data (chosen on them, not scored)",
+    )
     sp.add_argument("--out", default="docs/cp2")
     sp.add_argument("--n-boot", type=int, default=10_000)
     sp.add_argument("--signal", type=float, default=1.0, help="B3's assumed |<O>| (default 1)")
@@ -387,7 +408,10 @@ def add_cli(sub) -> None:
 
 
 def _cmd_baselines(args) -> int:
-    summary = run_baselines(args.data, args.regime, args.out, args.b4_data, args.b4_regime, args.n_boot, args.signal)
+    b4_circuits = [c for c in args.b4_circuits.split(",") if c] or None
+    summary = run_baselines(
+        args.data, args.regime, args.out, args.b4_data, args.b4_regime, args.n_boot, args.signal, b4_circuits
+    )
     table = {k: (round(v["regret_mean"], 3) if v["available"] else None) for k, v in summary["baselines"].items()}
     print(
         json.dumps({"n_circuits": summary["n_circuits"], "b4_arm": summary["b4_arm"], "mean_regret": table}, indent=2)

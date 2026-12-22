@@ -310,8 +310,10 @@ def main(argv: Iterable[str] | None = None) -> int:
     )
     sp.set_defaults(func=_cmd_heatmap)
     from qrace.baselines import add_cli as _add_baselines_cli
+    from qrace.models import add_cli as _add_stage1_cli
 
     _add_baselines_cli(sub)
+    _add_stage1_cli(sub)
     args = p.parse_args(list(argv) if argv is not None else None)
     return args.func(args)
 
