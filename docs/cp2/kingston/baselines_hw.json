@@ -1,0 +1,86 @@
+{
+  "n_circuits": 32,
+  "n_boot": 10000,
+  "baselines": {
+    "B0": {
+      "available": true,
+      "regret_mean": 1.0652697244959806,
+      "regret_median": 1.042659224183815,
+      "regret_ci95": [
+        0.8933751681473013,
+        1.2401680871277736
+      ],
+      "share_pick_is_oracle": 0.0,
+      "pick_counts": {
+        "L-std|S0|M0": 32
+      }
+    },
+    "B1": {
+      "available": true,
+      "regret_mean": 0.5480273427384887,
+      "regret_median": 0.5614335998939433,
+      "regret_ci95": [
+        0.4078225292983135,
+        0.6881962178628892
+      ],
+      "share_pick_is_oracle": 0.1875,
+      "pick_counts": {
+        "L-std|S0|M1": 32
+      }
+    },
+    "B2": {
+      "available": true,
+      "regret_mean": 0.6924699419600094,
+      "regret_median": 0.6108007560343491,
+      "regret_ci95": [
+        0.5029742591058881,
+        0.886955120073762
+      ],
+      "share_pick_is_oracle": 0.03125,
+      "pick_counts": {
+        "L-na|S3|M2": 32
+      }
+    },
+    "B3": {
+      "available": true,
+      "regret_mean": 0.6470914410575436,
+      "regret_median": 0.652038066656895,
+      "regret_ci95": [
+        0.5244975065421827,
+        0.7692277358436895
+      ],
+      "share_pick_is_oracle": 0.0,
+      "pick_counts": {
+        "L-std|S1|M1": 22,
+        "L-na|S3|M2": 7,
+        "L-std|S3|M2": 2,
+        "L-na|S1|M1": 1
+      }
+    },
+    "B4": {
+      "available": true,
+      "regret_mean": 0.5827230817565308,
+      "regret_median": 0.48795472658025285,
+      "regret_ci95": [
+        0.4317554528117753,
+        0.7397682992624565
+      ],
+      "share_pick_is_oracle": 0.09375,
+      "pick_counts": {
+        "L-std|S1|M2": 32
+      }
+    },
+    "B5": {
+      "available": true,
+      "regret_mean": 0.81036406256351,
+      "regret_median": 0.8145103625247572,
+      "regret_ci95": [
+        0.7053811138894568,
+        0.9221789289677872
+      ],
+      "share_pick_is_oracle": 0.041666666666666664
+    }
+  },
+  "b4_arm": "L-std|S1|M2",
+  "b3_signal": 1.0
+}
