@@ -14,8 +14,9 @@ One entry per week: done, next, blocked. Newest first.
   leave-one-family-out / leave-one-regime-out / grouped k-fold, comparison with ridge, random
   forest, B3, best fixed arm and B1, bootstrap CIs, uncertainty calibration. New `ml` extra
   (lightgbm, scikit-learn); lock file: only new packages added. Results need D2.1.
-- **Phase-2 QPU code** (`qrace-qpu plan-p2`, `plan-drift`): circuits not used before (no
-  identical copies), training families only, at most 12 qubits; 2.52 s/eval for planning.
+- **Phase-2 QPU code** (`qrace-qpu plan-p2`, `plan-drift`, `plan-oracle1k`): circuits not
+  used before (no identical copies), training families only, at most 12 qubits; the batch-1
+  re-run uses the same rule as P1, so the same 16 circuits.
 - **Oracle batch 2 (ibm_kingston, 22 Dec):** 32 new circuits x 24 arms = 768 evaluations
   + B4 6 x 24 = 144; 144 jobs; 35.2 QPU min (2.2 s/eval; B4 3.2 s/eval: small jobs).
   All rows have job IDs and calibration snapshots.
@@ -23,7 +24,12 @@ One entry per week: done, next, blocked. Newest first.
   regret 0.44 [0.28, 0.55], cross-fitted 0.32 [0.24, 0.41]: H1 holds on a second device.
 - **D2.3 complete:** B4 = L-std|S1|M2. Regret on kingston: B0 1.07, B1 0.55, B2 0.69,
   B3 0.65, B4 0.58, B5 0.81. Best simple strategy: B1 (IBM default).
-- QPU budget: 53.2 of 170 min used (P1 17.97, P2 35.20 of 55).
+- **Batch-1 re-run on ibm_kingston (oracle1k), submitted 23 Dec 2026 12:11 UTC**
+  (calibration snapshot ibm_kingston-20261223T121153+0000-bdee02f6): the same 16 circuits
+  as oracle batch 1, 16 x 24 = 384 evaluations, 72 jobs, est. 13.8 min. This is **day 0 for
+  the drift circuits** (F1-ghz-n12-s0004, F4-qaoa-p2-n10-s0010, F5-hea-r2-n04-s0007);
+  drift #1 ~29–30 Dec, drift #2 ~5 Jan.
+- QPU budget: 53.2 of 170 min used before the re-run (P1 17.97, P2 35.20 of 70).
 
 ### Decisions
 - 21 Dec: regime D stays as it is for D2.1 (no slow-noise addition). Hardware: DD beat
@@ -58,10 +64,10 @@ One entry per week: done, next, blocked. Newest first.
   show "+dirty" only because of that file (no code change).
 
 ### Next
-- Today: batch-1 re-run on ibm_kingston (`qrace-qpu plan-oracle1k`), after approval; collect.
+- Collect the batch-1 re-run (oracle1k); then the 48-circuit kingston heatmap and baselines.
 - Drift #1 (~29–30 Dec) and drift #2 (~5 Jan) on ibm_kingston (`qrace-qpu plan-drift`).
-- After 1 Jan: validate D2.1 (schema, checksums, sealed F7/F8, DATA_CARD.md); 48-circuit
-  kingston heatmap and baselines; D2.4 Stage 1 on D2.1; D2.5–D2.8; CP2 report draft (Sat 9 Jan).
+- After 1 Jan: validate D2.1 (schema, checksums, sealed F7/F8, DATA_CARD.md); D2.4 Stage 1
+  on D2.1; D2.5–D2.8; CP2 report draft (Sat 9 Jan).
 
 ### Blocked
 - Nothing.
