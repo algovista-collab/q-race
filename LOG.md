@@ -2,6 +2,58 @@
 
 One entry per week: done, next, blocked. Newest first.
 
+## Week 5 (21–27 Dec 2026): Phase 2 start
+
+### Done
+- **Tag `v0.2.0`** (21 Dec): version 0.2.0 = the code for D2.1. Sumit started D2.1 on the
+  IIT Jodhpur HPC on 21 Dec: 6,500 tasks, 80 workers, about 65–70 hours.
+- **D2.3 baselines code** (`qrace.baselines`, `qrace-eval baselines`): every baseline's pick
+  and regret for every circuit; B3 physics rule (predicted bias^2 + variance from ESP, idle
+  and readout features, no ML); B4 from its calibration run.
+- **D2.4 Stage-1 code** (`qrace.models`, `qrace-eval stage1`): LightGBM ensemble (5 seeds),
+  leave-one-family-out / leave-one-regime-out / grouped k-fold, comparison with ridge, random
+  forest, B3, best fixed arm and B1, bootstrap CIs, uncertainty calibration. New `ml` extra
+  (lightgbm, scikit-learn); lock file: only new packages added. Results need D2.1.
+- **Phase-2 QPU code** (`qrace-qpu plan-p2`, `plan-drift`): circuits not used before (no
+  identical copies), training families only, at most 12 qubits; 2.52 s/eval for planning.
+- **Oracle batch 2 (ibm_kingston, 22 Dec):** 32 new circuits x 24 arms = 768 evaluations
+  + B4 6 x 24 = 144; 144 jobs; 35.2 QPU min (2.2 s/eval; B4 3.2 s/eval: small jobs).
+  All rows have job IDs and calibration snapshots.
+- **Kingston heatmap (32 circuits):** 13 distinct best arms; best fixed arm L-std|S2|M2,
+  regret 0.44 [0.28, 0.55], cross-fitted 0.32 [0.24, 0.41]: H1 holds on a second device.
+- **D2.3 complete:** B4 = L-std|S1|M2. Regret on kingston: B0 1.07, B1 0.55, B2 0.69,
+  B3 0.65, B4 0.58, B5 0.81. Best simple strategy: B1 (IBM default).
+- QPU budget: 53.2 of 170 min used (P1 17.97, P2 35.20 of 55).
+
+### Decisions
+- 21 Dec: regime D stays as it is for D2.1 (no slow-noise addition). Hardware: DD beat
+  no-DD in 45 % of pairs (p = 0.17); pilot simulation, regime D: 49 %. The simulation
+  already matches the hardware; adding slow noise would bias the training data toward DD.
+  If oracle batch 2 shows DD clearly helping on some circuit types, add a separate
+  variant D-slow (~10 % of the compute), no full rerun.
+- 21 Dec: D2.1 runs from tag `v0.2.0` (D1.4 features, new L-na score, M2 fallback).
+- 22 Dec: P2 cap 32.4 → 55 min (approved by Sumit): 1,296 planned evaluations x 2.52 s.
+- 22 Dec: ibm_marrakesh retired by IBM on 15 Dec 2026 (IBM status notice; not in the QPU
+  list; `service.backends()` on our instance gives only ibm_fez and ibm_kingston).
+  **ibm_kingston is QPU A** for the rest of the project (better 2Q error than ibm_fez:
+  8.3e-4 vs 1.5e-3 best, 3.7e-3 vs 4.0e-3 layered; readout similar; short queue). Oracle
+  batch 2, B4, drift repeats and the blind test run on ibm_kingston. The P1 data from
+  ibm_marrakesh (pilot + 16-circuit oracle) stays as the second-device sample for H5.
+- 22 Dec: the first P2 manifests (ibm_marrakesh) were approved but never submitted; their
+  git_sha shows fddb020+dirty (the only uncommitted change was the cap). From now on,
+  manifests are generated from a clean commit.
+- 22 Dec: RU on the dashboard = QPU minutes (26.95 used = ~9 personal + 17.97 Q-RACE).
+
+### Next
+- Drift repeat #1 on ibm_kingston: drift circuits from oracle batch 2 (code change needed:
+  they are still taken from the marrakesh batch); `collect` reads git_sha once, so result
+  rows do not show "+dirty" because of `QPU_LOG.csv`.
+- After 1 Jan: validate D2.1 (schema, checksums, sealed F7/F8, DATA_CARD.md); baselines and
+  D2.4 Stage 1 on D2.1; drift repeat #2; D2.5–D2.8; CP2 report draft (Sat 9 Jan).
+
+### Blocked
+- Nothing.
+
 ## Weeks 3–4 (1–20 Dec 2026): Checkpoint 1
 
 ### Done
@@ -31,25 +83,7 @@ One entry per week: done, next, blocked. Newest first.
 ### Decisions
 - 4 Dec: P1 QPU cap 12 → 20 min, allocation 120 → 170 min (approved by Sumit).
 - 5 Dec: M2 uses the ("exponential", "linear") fallback.
-- 21 Dec: regime D stays as it is for D2.1 (no slow-noise addition). Hardware: DD beat
-  no-DD in 45 % of pairs (p = 0.17); pilot simulation, regime D: 49 %. The simulation
-  already matches the hardware; adding slow noise would bias the training data toward DD.
-  If oracle batch 2 shows DD clearly helping on some circuit types, add a separate
-  variant D-slow (~10 % of the compute), no full rerun.
-- 21 Dec: D2.1 runs from tag `v0.2.0` (current main: D1.4 features, new L-na
-  score, M2 fallback). Sumit launches it on the HPC on 22–23 Dec (~4,200 CPU-hours,
-  4–5 days).
 - Twirling's extra cost on some circuits is expected (extra pulses).
-- 22 Dec: P2 cap 32.4 → 55 min (approved by Sumit). The first P2 manifests (ibm_marrakesh)
-  showed git_sha fddb020+dirty: the only uncommitted change was this cap. They were approved
-  but never submitted.
-- 22 Dec: ibm_marrakesh is retired (not in the IBM QPU list; service.backends() on our
-  instance gives only ibm_fez and ibm_kingston). ibm_kingston becomes QPU A for the rest of
-  the project (better 2Q error than ibm_fez: 8.3e-4 vs 1.5e-3 best, 3.7e-3 vs 4.0e-3 layered;
-  readout similar; short queue). Oracle batch 2, B4, drift repeats and the blind test run on
-  ibm_kingston. The P1 data from ibm_marrakesh (pilot + 16-circuit oracle) stays and becomes
-  the second-device sample for H5.
-- 22 Dec: RU on the dashboard = QPU minutes (26.95 used = ~9 personal + 17.97 Q-RACE; 153 left).
 
 ### Next
 - Phase-2 QPU manifests (oracle batch 2: 32 circuits, B4: 6 circuits): code pushed
