@@ -43,13 +43,25 @@ One entry per week: done, next, blocked. Newest first.
   git_sha shows fddb020+dirty (the only uncommitted change was the cap). From now on,
   manifests are generated from a clean commit.
 - 22 Dec: RU on the dashboard = QPU minutes (26.95 used = ~9 personal + 17.97 Q-RACE).
+- 23 Dec: **batch-1 re-run on ibm_kingston** (manifest purpose `oracle1k`, Sumit): the same
+  16 circuits as oracle batch 1, 16 x 24 = 384 evaluations, ~14 min at 2.16 s/eval. Gives all
+  48 oracle circuits on one device (needed for Stage 2 and B4), 16 circuits measured on two
+  devices (H5), and kingston day-0 data for the drift circuits.
+- 23 Dec: **drift circuits** stay as `select_drift_circuits` picks them by its fixed rule (not
+  by results): F1-ghz-n12-s0004, F4-qaoa-p2-n10-s0010, F5-hea-r2-n04-s0007 (3 x 24 = 72
+  evaluations, ~3 min each). Day 0 = the batch-1 re-run (23 Dec); drift #1 ~29–30 Dec,
+  drift #2 ~5 Jan, both before the CP2 draft (9 Jan).
+- 23 Dec: **P2 cap 55 → 70 min** (approved by Sumit): P2 ends around 57 min (35.2 used +
+  ~14 re-run + 2 x 3 drift) and leaves room for the Stage-3 probing runs. Total ~84 of
+  170 min, enough for P3 plus a reserve.
+- 23 Dec: `collect` reads git_sha once, before it writes `QPU_LOG.csv`; earlier hardware rows
+  show "+dirty" only because of that file (no code change).
 
 ### Next
-- Drift repeat #1 on ibm_kingston: drift circuits from oracle batch 2 (code change needed:
-  they are still taken from the marrakesh batch); `collect` reads git_sha once, so result
-  rows do not show "+dirty" because of `QPU_LOG.csv`.
-- After 1 Jan: validate D2.1 (schema, checksums, sealed F7/F8, DATA_CARD.md); baselines and
-  D2.4 Stage 1 on D2.1; drift repeat #2; D2.5–D2.8; CP2 report draft (Sat 9 Jan).
+- Today: batch-1 re-run on ibm_kingston (`qrace-qpu plan-oracle1k`), after approval; collect.
+- Drift #1 (~29–30 Dec) and drift #2 (~5 Jan) on ibm_kingston (`qrace-qpu plan-drift`).
+- After 1 Jan: validate D2.1 (schema, checksums, sealed F7/F8, DATA_CARD.md); 48-circuit
+  kingston heatmap and baselines; D2.4 Stage 1 on D2.1; D2.5–D2.8; CP2 report draft (Sat 9 Jan).
 
 ### Blocked
 - Nothing.

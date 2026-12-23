@@ -75,6 +75,7 @@ __all__ = [
     "save_manifest",
     "select_b4_circuits",
     "select_drift_circuits",
+    "select_oracle1k_circuits",
     "select_oracle2_circuits",
     "select_oracle_circuits",
     "select_pilot_circuits",
@@ -84,9 +85,9 @@ __all__ = [
 ]
 
 ALLOCATION_MINUTES = 170.0
-#: Planned QPU minutes per phase (Deliverables v1.4: P2 32.4, P3 40). P1 raised from 12 to 20 min
+#: QPU minutes per phase. Planned (Deliverables v1.4): P2 32.4, P3 40. P1 raised from 12 to 20 min
 #: on 4 Dec 2026 with lead approval, after the pilot measured 2.52 s per evaluation (plan 1.5 s).
-PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 55.0, "P3": 40.0}
+PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 70.0, "P3": 40.0}
 #: Planning assumption (Project Guide §10); replaced by the measured value after the P1 pilot.
 SECONDS_PER_EVALUATION = 1.5
 #: Measured by the P1 pilot on ibm_marrakesh (4 Dec 2026: 80 evaluations in 202 s). Used for every P2 plan.
@@ -208,15 +209,27 @@ def select_b4_circuits(seed: int = 2026, exclude: Iterable[str] = ()) -> list[Be
     return _stratified(pool, quota, max_qubits=12, seed=seed, tag="b4")
 
 
+def select_oracle1k_circuits(seed: int = 2026) -> list[BenchmarkInstance]:
+    """The 16 circuits of oracle batch 1 (P1, ibm_marrakesh), re-run with all 24 arms on QPU A.
+
+    ibm_marrakesh was retired on 15 Dec 2026 and ibm_kingston became QPU A. Re-running batch 1
+    there gives all 48 oracle circuits on one device, 16 circuits measured on two devices (H5),
+    and the day-0 data of the drift circuits (a subset of batch 1). Same rule as in P1, so the
+    same 16 circuits.
+    """
+    pilot = select_pilot_circuits(seed)
+    return select_oracle_circuits(seed, exclude=[i.circuit_id for i in pilot])
+
+
 def select_drift_circuits(seed: int = 2026) -> list[BenchmarkInstance]:
     """3 circuits of oracle batch 1, re-run with all 24 arms on two other days (2 x 72 = 144 evaluations, D2.2).
 
     One GHZ/graph state, one QAOA and one hardware-efficient ansatz circuit, so both Clifford and
     non-Clifford structures are covered. They come from batch 1 because it already has day-0 data.
     """
-    pilot = select_pilot_circuits(seed)
-    oracle = select_oracle_circuits(seed, exclude=[i.circuit_id for i in pilot])
-    return _stratified(oracle, {"F1": 1, "F4": 1, "F5": 1}, max_qubits=12, seed=seed, tag="drift")
+    return _stratified(
+        select_oracle1k_circuits(seed), {"F1": 1, "F4": 1, "F5": 1}, max_qubits=12, seed=seed, tag="drift"
+    )
 
 
 # --------------------------------------------------------------------------- manifests
@@ -635,6 +648,9 @@ def collect(run_dir: str | Path, service, out_dir: str | Path = "qpu/results", q
         manifest = load_manifest(mpath)
     instances = {i.circuit_id: i for i in build_suite(manifest.get("suite", "pilot"))}
     log_path = Path(qpu_dir) / "QPU_LOG.csv"
+    # Read the code version once, before anything is written: collect appends to QPU_LOG.csv (a
+    # tracked file), which would otherwise mark every row after the first job "+dirty".
+    sha = git_sha()
     rows = []
     for rec in sub["jobs"]:
         job = service.job(rec["job_id"])
@@ -660,7 +676,7 @@ def collect(run_dir: str | Path, service, out_dir: str | Path = "qpu/results", q
                     sim_method="hardware",
                     calib_snapshot_id=sub["calib_snapshot_id"],
                     run_id=sub["manifest_id"],
-                    sha=git_sha(),
+                    sha=sha,
                     seed=0,
                     n_bases=rec["n_bases"],
                     features=meta["features"],
@@ -773,6 +789,23 @@ def _cmd_plan_p2(args) -> int:
     return 0
 
 
+def _cmd_plan_oracle1k(args) -> int:
+    m = build_manifest(
+        select_oracle1k_circuits(args.seed),
+        ARMS,
+        backend_name=args.backend,
+        phase="P2",
+        purpose="oracle1k",
+        suite="pilot",
+        seed=args.seed,
+        seconds_per_evaluation=args.seconds_per_eval,
+    )
+    _print_plan(save_manifest(m, Path(args.out) / f"{m['manifest_id']}.json"), m)
+    _check_p2_plan(m["est_minutes"], Path(args.qpu_dir) / "QPU_LOG.csv")
+    print("Next: dry-run the manifest, then the lead reviews and approves it before submission.")
+    return 0
+
+
 def _cmd_plan_drift(args) -> int:
     m = build_manifest(
         select_drift_circuits(args.seed),
@@ -847,6 +880,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     sp.set_defaults(func=_cmd_plan)
     for name, func, text in (
         ("plan-p2", _cmd_plan_p2, "write the Phase-2 manifests: oracle batch 2 (32 circuits) and B4 (6 circuits)"),
+        ("plan-oracle1k", _cmd_plan_oracle1k, "write the batch-1 re-run on QPU A (16 circuits x 24 arms)"),
         ("plan-drift", _cmd_plan_drift, "write one drift-repeat manifest (3 batch-1 circuits x 24 arms)"),
     ):
         sp = sub.add_parser(name, help=text)

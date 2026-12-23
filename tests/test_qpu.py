@@ -84,10 +84,13 @@ def test_budget(tmp_path):
         qpu.check_budget(m, tmp_path / "log.csv", qpu.PHASE_CAPS_MINUTES["P1"])
 
 
-def test_dry_run_and_collect(tmp_path):
+def test_dry_run_and_collect(tmp_path, monkeypatch):
     path = _manifest(tmp_path, n=1)
     manifest = qpu.load_manifest(path)
     rows = qpu.dry_run(manifest)
+    # collect writes QPU_LOG.csv while it runs; the code version must be read once, before that
+    shas = iter(["abc123", "abc123+dirty", "abc123+dirty", "abc123+dirty"])
+    monkeypatch.setattr(qpu, "git_sha", lambda: next(shas))
     assert len(rows) == manifest["evaluations"] == 2
     import pandas as pd
 
@@ -127,6 +130,7 @@ def test_dry_run_and_collect(tmp_path):
     service = SimpleNamespace(job=lambda jid: results[jid])
     written = qpu.collect(run_dir, service, out_dir=tmp_path / "hw", qpu_dir=tmp_path)
     df = load_dataset(written["train"])
+    assert set(df["git_sha"]) == {"abc123"}
     assert set(df["regime"]) == {"hw"} and set(df["job_id"]) == {"job0", "job1"}
     assert np.allclose(df["qpu_seconds"], 3.0)
     with (tmp_path / "QPU_LOG.csv").open() as fh:
@@ -174,10 +178,12 @@ def test_phase2_selection_matches_the_deliverables():
     full = {i.circuit_id for i in build_suite("full")}
     assert used | ids2 | ids_b4 <= full  # D2.1 simulates every hardware circuit too
     spe = qpu.MEASURED_SECONDS_PER_EVALUATION
-    m2 = qpu.build_manifest(oracle2, ARMS, backend_name="ibm_test", phase="P2", purpose="oracle2", suite="full",
-                            seconds_per_evaluation=spe)
-    mb4 = qpu.build_manifest(b4, ARMS, backend_name="ibm_test", phase="P2", purpose="b4", suite="full",
-                             seconds_per_evaluation=spe)
+    m2 = qpu.build_manifest(
+        oracle2, ARMS, backend_name="ibm_test", phase="P2", purpose="oracle2", suite="full", seconds_per_evaluation=spe
+    )
+    mb4 = qpu.build_manifest(
+        b4, ARMS, backend_name="ibm_test", phase="P2", purpose="b4", suite="full", seconds_per_evaluation=spe
+    )
     assert (m2["evaluations"], mb4["evaluations"]) == (768, 144)
     assert sum(len(j["circuit_ids"]) for j in m2["jobs"]) == 768
     assert m2["est_minutes"] + mb4["est_minutes"] == pytest.approx(912 * 2.52 / 60, abs=0.02)
@@ -192,9 +198,29 @@ def test_plan_p2_and_drift_cli(tmp_path, capsys):
     assert [f.split("-")[1] for f in files] == ["b4", "drift", "oracle2"]
     text = capsys.readouterr().out
     assert "768 evaluations" in text and "144 evaluations" in text and "72 evaluations" in text
-    assert "of 55.0 min (cap)" in text and "WARNING" not in text  # P2 cap raised to 55 min (22 Dec)
+    assert "of 70.0 min (cap)" in text and "WARNING" not in text  # P2 cap 70 min (23 Dec)
     for p in out.glob("*.json"):
         m = qpu.load_manifest(p)
         assert m["phase"] == "P2" and m["seconds_per_evaluation"] == 2.52
         with pytest.raises(qpu.ReviewError, match="not approved"):
             qpu.verify_approval(m)
+
+
+def test_oracle1k_reruns_batch_1_on_qpu_a(tmp_path, capsys):
+    # The same 16 circuits as oracle batch 1 (P1): ibm_marrakesh was retired, ibm_kingston is QPU A.
+    pilot = {i.circuit_id for i in qpu.select_pilot_circuits()}
+    batch1 = set(qpu.used_circuit_ids()) - pilot
+    rerun = qpu.select_oracle1k_circuits()
+    assert {i.circuit_id for i in rerun} == batch1 and len(rerun) == 16
+    drift = [i.circuit_id for i in qpu.select_drift_circuits()]
+    assert drift == ["F1-ghz-n12-s0004", "F4-qaoa-p2-n10-s0010", "F5-hea-r2-n04-s0007"]
+    assert set(drift) <= batch1  # the re-run is the drift circuits' day 0 on ibm_kingston
+    out = tmp_path / "manifests"
+    args = ["plan-oracle1k", "--backend", "ibm_kingston", "--out", str(out), "--qpu-dir", str(tmp_path)]
+    assert qpu.main([*args, "--seconds-per-eval", "2.16"]) == 0
+    (path,) = out.glob("P2-oracle1k-*.json")
+    m = qpu.load_manifest(path)
+    assert (m["phase"], m["purpose"], m["backend"], m["suite"]) == ("P2", "oracle1k", "ibm_kingston", "pilot")
+    assert m["evaluations"] == 384 and m["est_minutes"] == pytest.approx(384 * 2.16 / 60, abs=0.01)
+    assert set(qpu._instances(m)) == batch1
+    assert "of 70.0 min (cap)" in capsys.readouterr().out
