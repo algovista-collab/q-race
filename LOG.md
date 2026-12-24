@@ -30,6 +30,19 @@ One entry per week: done, next, blocked. Newest first.
   the drift circuits** (F1-ghz-n12-s0004, F4-qaoa-p2-n10-s0010, F5-hea-r2-n04-s0007);
   drift #1 ~29–30 Dec, drift #2 ~5 Jan.
 - QPU budget: 53.2 of 170 min used before the re-run (P1 17.97, P2 35.20 of 70).
+- **D2.1 complete (QRD v1), 21–24 Dec, IIT Jodhpur HPC** (run `qrd-v1-iitj`, tag `v0.2.0`;
+  rows labelled `v0.2.0-d2.1@f483a72`, `qrace_version 0.1.0`: same simulation code). All 6,400
+  tasks finished; **110,748 rows**: 74,988 training (315 circuits, F1–F6, 10 noise variants;
+  validate OK, no duplicates, no non-finite values) + 35,760 sealed held-out (F7/F8, 1,490
+  files, counted from metadata only). 6,934 CPU-hours (plan 4,429). 1,332 training rows fewer
+  than planned: F4 QAOA at 12–14 qubits routes past the 14-active-qubit limit on some
+  layouts/variants (3 circuits have no rows). 78 F8 tasks ran out of memory at 2 GB and were
+  rerun at 6 GB. Checksums of all 3,138 training files verified after download. Archive
+  `qrace_d2_1_qrd_v1.tar.gz` (81.7 MB, sha256 3d8ba6b0…d757ab) on the HPC and with Sumit.
+  Details in `DATA_CARD.md` (v1.0).
+- **Simulated H1 (D2.1 training rows):** 23–24 distinct best arms in every noise variant;
+  cross-fitted regret of the best fixed arm 0.27–0.45 (hardware, kingston: 0.32); the best
+  fixed arm changes with the variant.
 
 ### Decisions
 - 21 Dec: regime D stays as it is for D2.1 (no slow-noise addition). Hardware: DD beat
@@ -66,8 +79,7 @@ One entry per week: done, next, blocked. Newest first.
 ### Next
 - Collect the batch-1 re-run (oracle1k); then the 48-circuit kingston heatmap and baselines.
 - Drift #1 (~29–30 Dec) and drift #2 (~5 Jan) on ibm_kingston (`qrace-qpu plan-drift`).
-- After 1 Jan: validate D2.1 (schema, checksums, sealed F7/F8, DATA_CARD.md); D2.4 Stage 1
-  on D2.1; D2.5–D2.8; CP2 report draft (Sat 9 Jan).
+- D2.4 Stage 1 on the D2.1 training rows (from 29 Dec); D2.5–D2.8; CP2 report draft (Sat 9 Jan).
 
 ### Blocked
 - Nothing.
