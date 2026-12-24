@@ -73,11 +73,16 @@ __all__ = [
     "main",
     "minutes_used",
     "save_manifest",
+    "BLIND_MAX_QUBITS",
+    "blind_order",
     "select_b4_circuits",
+    "select_blind_circuits",
+    "select_blind_oracle_circuits",
     "select_drift_circuits",
     "select_oracle1k_circuits",
     "select_oracle2_circuits",
     "select_oracle_circuits",
+    "select_twin_circuits",
     "select_pilot_circuits",
     "used_circuit_ids",
     "submit",
@@ -87,7 +92,9 @@ __all__ = [
 ALLOCATION_MINUTES = 170.0
 #: QPU minutes per phase. Planned (Deliverables v1.4): P2 32.4, P3 40. P1 raised from 12 to 20 min
 #: on 4 Dec 2026 with lead approval, after the pilot measured 2.52 s per evaluation (plan 1.5 s).
-PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 70.0, "P3": 40.0}
+#: P3 40 -> 60 min on 25 Dec 2026 (lead decision, PREREGISTRATION.md section 6): the pre-registered
+#: P3 plan is at most 1,512 evaluations, 55.5 min at the measured 2.2 s per evaluation.
+PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 70.0, "P3": 60.0}
 #: Planning assumption (Project Guide §10); replaced by the measured value after the P1 pilot.
 SECONDS_PER_EVALUATION = 1.5
 #: Measured by the P1 pilot on ibm_marrakesh (4 Dec 2026: 80 evaluations in 202 s). Used for every P2 plan.
@@ -230,6 +237,96 @@ def select_drift_circuits(seed: int = 2026) -> list[BenchmarkInstance]:
     return _stratified(
         select_oracle1k_circuits(seed), {"F1": 1, "F4": 1, "F5": 1}, max_qubits=12, seed=seed, tag="drift"
     )
+
+
+def select_twin_circuits(seed: int = 2026) -> list[BenchmarkInstance]:
+    """12 oracle circuits whose ISA twins run with all 24 arms on QPU A (D2.6 / H3b; D2.5 tuning).
+
+    Four each of F3, F4 and F5: the oracle families whose ISA twin differs from the circuit (F1, F2
+    and F6 are Clifford, so their twin is the circuit itself). Picked by this fixed rule from the 48
+    oracle circuits, never by results (PREREGISTRATION.md section 5).
+    """
+    pool = select_oracle1k_circuits(seed) + select_oracle2_circuits(seed)
+    return _stratified(pool, {"F3": 4, "F4": 4, "F5": 4}, max_qubits=12, seed=seed, tag="twins")
+
+
+#: Widest blind circuit. Every hardware row used to train or correct the model has at most 12 qubits,
+#: so a blind result cannot be blamed on width extrapolation (PREREGISTRATION.md section 4).
+BLIND_MAX_QUBITS = 12
+
+
+def _blind_strata(inst: BenchmarkInstance) -> tuple:
+    """(primary, secondary) stratum: F7 (field regime, width); F8 (exact phase or not, width)."""
+    if inst.family == "F7":
+        return str(inst.params["regime"]), inst.n_qubits
+    return bool(inst.params["exact"]), inst.n_qubits
+
+
+def _round_robin(groups: list[list], rng) -> list:
+    """Visit the groups in a shuffled order, one item of each per round, until all are used."""
+    groups = [groups[j] for j in rng.permutation(len(groups))]
+    out: list = []
+    for depth in range(max(len(g) for g in groups)):
+        out += [g[depth] for g in groups if depth < len(g)]
+    return out
+
+
+def blind_order(seed: int = 2026) -> dict[str, list[BenchmarkInstance]]:
+    """Held-out F7 and F8 circuits in the pre-registered selection order, per family (D2.7).
+
+    Uses only the suite definition (ids, widths, parameters), never a simulated or measured value,
+    so it does not open the sealed rows. One circuit per content (``circuit_fingerprint``), at most
+    :data:`BLIND_MAX_QUBITS` qubits. Two-level stratified round-robin with seeded shuffles: inside
+    each primary stratum (F7 field regime; F8 exact or inexact phase) the widths are visited
+    round-robin, then the primary strata are interleaved round-robin. Every prefix of the order is
+    therefore balanced over the primary strata (counts differ by at most one) and spread over widths,
+    so the blind set, the blind oracle subset and the QPU-B subsets are all prefixes of one order.
+    """
+    rng = derive_rng(seed, "qpu-selection", "blind")
+    seen: set[str] = set()
+    pool = []
+    for inst in sorted(build_suite("full"), key=lambda i: i.circuit_id):
+        if inst.split != "heldout" or inst.n_qubits > BLIND_MAX_QUBITS:
+            continue
+        fp = circuit_fingerprint(inst)
+        if fp not in seen:
+            seen.add(fp)
+            pool.append(inst)
+    order: dict[str, list[BenchmarkInstance]] = {}
+    for family in ("F7", "F8"):
+        tree: dict = {}
+        for inst in pool:
+            if inst.family == family:
+                primary, secondary = _blind_strata(inst)
+                tree.setdefault(primary, {}).setdefault(secondary, []).append(inst)
+        primaries = []
+        for primary in sorted(tree, key=repr):
+            cells = [tree[primary][k] for k in sorted(tree[primary])]
+            cells = [[c[j] for j in rng.permutation(len(c))] for c in cells]
+            primaries.append(_round_robin(cells, rng))
+        order[family] = _round_robin(primaries, rng)
+    return order
+
+
+def select_blind_circuits(seed: int = 2026, per_family: int = 24) -> list[BenchmarkInstance]:
+    """The 48 blind-test circuits on QPU A (24 F7 + 24 F8), listed in PREREGISTRATION.md (D2.7).
+
+    Held-out families only, at most :data:`BLIND_MAX_QUBITS` qubits, stratified over field regime x
+    width (F7) and exact/inexact phase x width (F8). They run on hardware only after the
+    ``v1.0-frozen`` tag (``submit`` refuses held-out circuits before that).
+    """
+    order = blind_order(seed)
+    return order["F7"][:per_family] + order["F8"][:per_family]
+
+
+def select_blind_oracle_circuits(seed: int = 2026, per_family: int = 12) -> list[BenchmarkInstance]:
+    """Blind oracle subset: the first 12 blind circuits of each family, every arm measured.
+
+    With ``per_family=8`` it gives the QPU-B oracle subset (16 circuits); ``select_blind_circuits``
+    with ``per_family=16`` gives the 32 QPU-B blind circuits. All are prefixes of :func:`blind_order`.
+    """
+    order = blind_order(seed)
+    return order["F7"][:per_family] + order["F8"][:per_family]
 
 
 # --------------------------------------------------------------------------- manifests

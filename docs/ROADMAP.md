@@ -13,7 +13,14 @@ Each module is added in its own pull request with tests and documentation.
 | D1.6 | QPU pilot and first hardware oracle batch | `qrace.qpu`, `qpu/` | **code done**; manifests to review, then submit |
 | D1.7 | Hardware heatmap (circuits × arms) | `qrace.eval` | **code done**; figure after D1.6 |
 | D1.8 | Related-work table v1 and pre-registration draft v0 | `docs/RELATED_WORK.md`, `PREREGISTRATION.md` | **done** (lead review pending) |
-| D2.x | Full dataset, Stages 1–3, freeze and pre-registration | `qrace.models`, `qrace.select` | Phase 2 |
+| D2.1 | Full simulation dataset QRD v1 and data card | `qrace.pipeline`, `DATA_CARD.md` | **done**: 110,748 rows (74,988 training + 35,760 sealed), 24 Dec |
+| D2.2 | 48-circuit hardware oracle and drift repeats | `qrace.qpu` | 32 + 16 circuits on ibm_kingston (23 Dec); drift repeats ~29–30 Dec, ~5 Jan |
+| D2.3 | Baselines B0–B5 incl. B4 | `qrace.baselines` | **done** on ibm_kingston (22 Dec) |
+| D2.4 | Stage 1 with CIs | `qrace.models` | code done; run on QRD v1 |
+| D2.5 | Stages 2–3, β and b | `qrace.select` | rule pre-registered (replay tuning) |
+| D2.6 | ISA-twin fidelity (H3b) | `qrace.qpu.select_twin_circuits` | circuits fixed; twin run to do |
+| D2.7 | Freeze tag + pre-registration | `PREREGISTRATION.md` | **v1.0-rc1** (25 Dec); model, β, b at the freeze |
+| D2.8 | Passport v1 + paper skeleton | `paper/` | skeleton and figures 1–4 done (25 Dec); passports to do |
 | D3.x | Blind test, release v1.0, tutorials, showcase | all | Phase 3 |
 
 ## Conventions carried into later modules

@@ -224,3 +224,38 @@ def test_oracle1k_reruns_batch_1_on_qpu_a(tmp_path, capsys):
     assert m["evaluations"] == 384 and m["est_minutes"] == pytest.approx(384 * 2.16 / 60, abs=0.01)
     assert set(qpu._instances(m)) == batch1
     assert "of 70.0 min (cap)" in capsys.readouterr().out
+
+
+def test_blind_selection_is_fixed_balanced_and_heldout_only():
+    # D2.7: the blind circuits are fixed by rule before the freeze (PREREGISTRATION.md section 4)
+    from collections import Counter
+
+    order = qpu.blind_order()
+    blind = qpu.select_blind_circuits()
+    ids = [i.circuit_id for i in blind]
+    assert len(blind) == 48 and len(set(ids)) == 48
+    assert all(i.split == "heldout" and i.family in ("F7", "F8") for i in blind)
+    assert all(i.n_qubits <= qpu.BLIND_MAX_QUBITS for i in blind)
+    assert len({qpu.circuit_fingerprint(i) for i in blind}) == 48  # no identical circuits
+    assert ids == [i.circuit_id for i in qpu.select_blind_circuits()]  # deterministic
+    assert ids == [i.circuit_id for i in order["F7"][:24] + order["F8"][:24]]
+    # the oracle subsets are prefixes of the same order (A: 12 + 12, B: 8 + 8)
+    for k in (12, 8):
+        sub = [i.circuit_id for i in qpu.select_blind_oracle_circuits(per_family=k)]
+        assert sub == [i.circuit_id for i in order["F7"][:k] + order["F8"][:k]]
+    # balanced over the primary strata for every subset size used
+    for k in (8, 12, 16, 24):
+        f7 = Counter(i.params["regime"] for i in order["F7"][:k])
+        f8 = Counter(bool(i.params["exact"]) for i in order["F8"][:k])
+        assert len(f7) == 4 and max(f7.values()) - min(f7.values()) <= 1
+        assert len(f8) == 2 and max(f8.values()) - min(f8.values()) <= 1
+    # never overlaps the circuits run on hardware before the freeze
+    assert not set(ids) & set(qpu.used_circuit_ids())
+
+
+def test_twin_circuits_are_non_clifford_oracle_circuits():
+    # D2.6 / H3b: 4 each of F3, F4, F5, chosen by a fixed rule from the 48 oracle circuits
+    twins = qpu.select_twin_circuits()
+    oracle = {i.circuit_id for i in qpu.select_oracle1k_circuits() + qpu.select_oracle2_circuits()}
+    assert len(twins) == 12 and {i.circuit_id for i in twins} <= oracle
+    assert sorted(i.family for i in twins) == ["F3"] * 4 + ["F4"] * 4 + ["F5"] * 4

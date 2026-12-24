@@ -44,6 +44,18 @@ One entry per week: done, next, blocked. Newest first.
   cross-fitted regret of the best fixed arm 0.27–0.45 (hardware, kingston: 0.32); the best
   fixed arm changes with the variant.
 
+- **D2.7 pre-registration v1.0-rc1** (Sumit, 25 Dec; `PREREGISTRATION.md`): every [fix at CP2]
+  item fixed except the model files, β and b, which are filled in at the freeze (checklist in §10).
+  Blind circuits fixed by rule and listed (`qrace.qpu.blind_order`, `select_blind_circuits`;
+  48 = 24 F7 + 24 F8, ≤ 12 qubits; oracle subset A 24, QPU-B sets 32 and 16, all prefixes of one
+  seeded, stratified order). Twin-run circuits fixed by rule (`select_twin_circuits`: 4 each F3,
+  F4, F5). Tests added in `tests/test_qpu.py`.
+- **D2.8 paper skeleton (lead part)** (Sumit, 25 Dec): `paper/OUTLINE.md` (outline, methods draft,
+  figure plan, CRediT draft) and `paper/figures/make_figures.py` (figures 1–4 from stored data).
+  Fig. 4: simulated vs measured y on 744 circuit × arm pairs: Spearman 0.76, hardware worse by
+  0.59 decades on average; per-circuit arm-ranking ρ median 0.65–0.69 (regime B: ~0.5).
+  `docs/cp2/sim_vs_hw/` (join table) and `docs/cp2/d2_1/` (D2.1 summaries, H1 per variant).
+
 ### Decisions
 - 21 Dec: regime D stays as it is for D2.1 (no slow-noise addition). Hardware: DD beat
   no-DD in 45 % of pairs (p = 0.17); pilot simulation, regime D: 49 %. The simulation
@@ -75,11 +87,28 @@ One entry per week: done, next, blocked. Newest first.
   170 min, enough for P3 plus a reserve.
 - 23 Dec: `collect` reads git_sha once, before it writes `QPU_LOG.csv`; earlier hardware rows
   show "+dirty" only because of that file (no code change).
+- 25 Dec: **QPU B = ibm_fez** (the other Heron r2 on our instance); H5 is reported as not run if
+  it is unavailable in P3.
+- 25 Dec: **blind circuits ≤ 12 qubits** (the width range of every hardware training row).
+- 25 Dec: **H3b and β, b tuning share one twin run** (D2.5/D2.6): ISA twins of 12 oracle
+  circuits (F3, F4, F5) × 24 arms on ibm_kingston, 288 evaluations (~10.6 min). β and b are
+  tuned by offline replay on the oracle circuits (every probe outcome measured), replacing
+  the 60 adaptive QPU circuits (~8.6 min) of the plan. Rule in PREREGISTRATION.md §5.3.
+- 25 Dec: **H4/H5 at equal total QPU time**: baselines are credited with Q-RACE's probe time
+  through their measured standard errors (PREREGISTRATION.md §7.2); no extra baseline runs.
+- 25 Dec: **P3 cap 40 → 60 min** (approved by Sumit): P3 plan ≤ 1,512 evaluations, ≤ 55.5 min at
+  2.2 s/eval. Planned total ≈ 138 of 170 min (P1 18.0, P2 ≈ 65, P3 ≤ 55.5); reserve ≈ 32 min.
+  Cut order if short: QPU-B oracle 16 → 8, then all QPU-B blocks; never the QPU-A blind test.
 
 ### Next
 - Collect the batch-1 re-run (oracle1k); then the 48-circuit kingston heatmap and baselines.
 - Drift #1 (~29–30 Dec) and drift #2 (~5 Jan) on ibm_kingston (`qrace-qpu plan-drift`).
-- D2.4 Stage 1 on the D2.1 training rows (from 29 Dec); D2.5–D2.8; CP2 report draft (Sat 9 Jan).
+- D2.4 Stage 1 on the D2.1 training rows (from 29 Dec).
+- D2.5 Stages 2–3 (`qrace.select`) and the replay tuning of β, b; D2.6 twin run (`plan-twins`,
+  `select_twin_circuits`), ~10.6 min on ibm_kingston, after lead approval.
+- D2.8 passports for every oracle circuit; Figs. 2 and 4 regenerate with 48 circuits after the
+  batch-1 rerun is collected (`python paper/figures/make_figures.py`).
+- Freeze (D2.7 checklist, PREREGISTRATION.md §10); CP2 report draft (Sat 9 Jan).
 
 ### Blocked
 - Nothing.
