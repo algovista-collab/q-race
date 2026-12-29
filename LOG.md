@@ -18,13 +18,17 @@ One entry per week: done, next, blocked. Newest first.
   0.51 (range 0.01–0.93); marrakesh's best arm used on kingston has regret 0.45 on average.
   The best arm depends on the device, not only on the circuit (input for H5). Kingston has
   lower error overall (mean y -2.40 vs -2.19).
-- **Drift #1 manifest** (29 Dec, clean commit): 3 drift circuits x 24 arms = 72 evaluations,
-  48 jobs, est. 2.6 min; dry run OK; waiting for approval.
+- **Drift #1 submitted 29 Dec 2026 15:00 UTC** (day 6; calibration snapshot
+  ibm_kingston-20261229T150049+0000-86eed6cd), approved by Sumit: 3 drift circuits x 24 arms =
+  72 evaluations, 48 jobs, est. 2.6 min.
 - QPU budget: 67.6 of 170 min used (P1 17.97, P2 49.63 of 70, P3 0 of 60).
 
 ### Next
+- Collect drift #1; compare with day 0 (23 Dec). Drift #2 ~5 Jan.
 - D2.1 archive from Sumit, then D2.4 Stage 1 (LOFO and LORO) on the 74,988 training rows.
-- D2.6: `plan-twins` command, twin run (~10.6 min) after approval.
+- D2.6: `plan-twins` command, twin run (~10.6 min) after approval. Open question for Sumit: the
+  oracle runs did not store their transpiled circuits, so twins are transpiled with the current
+  calibration and stored in the manifest; `submit` should store transpiled circuits (QPY) from now on.
 - D2.5: Stages 2–3 (`qrace.select`) and the replay tuning of beta and b.
 - D2.8 passports; freeze (D2.7 checklist); CP2 report draft (Sat 9 Jan).
 
