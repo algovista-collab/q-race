@@ -1,30 +1,30 @@
 {
- "n_circuits": 32,
+ "n_circuits": 48,
  "b4_arm": "L-std|S1|M2",
  "policies": {
   "B1": {
-   "median_regret": 0.5614335998939433,
-   "mean_regret": 0.5480273427384886
+   "median_regret": 0.5356766272025866,
+   "mean_regret": 0.5537669472418477
   },
   "B4": {
-   "median_regret": 0.48795472658025285,
-   "mean_regret": 0.5827230817565308
+   "median_regret": 0.4081399989948893,
+   "mean_regret": 0.5512451455466055
   },
   "B2": {
-   "median_regret": 0.6108007560343491,
-   "mean_regret": 0.6924699419600094
+   "median_regret": 0.5974294486606659,
+   "mean_regret": 0.6745397019003713
   },
   "B3": {
-   "median_regret": 0.652038066656895,
-   "mean_regret": 0.6470914410575437
+   "median_regret": 0.6243156421922857,
+   "mean_regret": 0.6530714202429212
   },
   "B0": {
-   "median_regret": 1.042659224183815,
-   "mean_regret": 1.0652697244959806
+   "median_regret": 1.1170388678882572,
+   "mean_regret": 1.0578602383438136
   },
   "B5": {
-   "median_regret": 0.8145103625247572,
-   "mean_regret": 0.81036406256351
+   "median_regret": 0.7885131094768738,
+   "mean_regret": 0.7789248611478942
   }
  }
 }
