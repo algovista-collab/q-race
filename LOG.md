@@ -2,6 +2,35 @@
 
 One entry per week: done, next, blocked. Newest first.
 
+## Week 6 (28 Dec 2026 – 3 Jan 2027)
+
+### Done
+- **Batch-1 re-run collected** (29 Dec): 384 rows on ibm_kingston, 14.4 QPU min (est. 13.8).
+  All 48 oracle circuits are now on one device (QPU A).
+- **48-circuit kingston oracle (H1):** 14 distinct best arms; best fixed arm L-std|S2|M2 is the
+  oracle for 12 % of circuits; regret 0.48 [0.36, 0.56], cross-fitted 0.32 [0.25, 0.39]
+  (CI excludes 0). Figs. 2–3 regenerated with 48 circuits (`make_figures.py --only 2 3`).
+- **Baselines on 48 circuits** (mean regret; median in brackets): B4 0.55 (0.41), B1 0.55 (0.54),
+  B3 0.65 (0.62), B2 0.68 (0.60), B5 0.78 (0.79), B0 1.06 (1.12). B4 = L-std|S1|M2.
+  Best simple strategies: B4 and B1, about 0.55.
+- **Same 16 circuits on two devices** (ibm_marrakesh 4 Dec vs ibm_kingston 23 Dec): the best arm
+  is the same on only 2 of 16 circuits; per-circuit Spearman rho of the 24-arm ranking: median
+  0.51 (range 0.01–0.93); marrakesh's best arm used on kingston has regret 0.45 on average.
+  The best arm depends on the device, not only on the circuit (input for H5). Kingston has
+  lower error overall (mean y -2.40 vs -2.19).
+- **Drift #1 manifest** (29 Dec, clean commit): 3 drift circuits x 24 arms = 72 evaluations,
+  48 jobs, est. 2.6 min; dry run OK; waiting for approval.
+- QPU budget: 67.6 of 170 min used (P1 17.97, P2 49.63 of 70, P3 0 of 60).
+
+### Next
+- D2.1 archive from Sumit, then D2.4 Stage 1 (LOFO and LORO) on the 74,988 training rows.
+- D2.6: `plan-twins` command, twin run (~10.6 min) after approval.
+- D2.5: Stages 2–3 (`qrace.select`) and the replay tuning of beta and b.
+- D2.8 passports; freeze (D2.7 checklist); CP2 report draft (Sat 9 Jan).
+
+### Blocked
+- D2.4 results need the D2.1 archive.
+
 ## Week 5 (21–27 Dec 2026): Phase 2 start
 
 ### Done
