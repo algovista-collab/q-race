@@ -1,6 +1,6 @@
 # Pre-registration
 
-**Version:** v1.0-rc1, 25 December 2026 (D2.7). Replaces draft v0 (D1.8, 28 November 2026).
+**Version:** v1.0-rc2, 31 December 2026 (D2.7). Replaces draft v0 (D1.8, 28 November 2026).
 **Status:** final text except the items marked **[at freeze]**, which are filled in from D2.4–D2.5 in
 the commit that carries the git tag `v1.0-frozen`. The tag date must be earlier than the first blind-test
 QPU job (Deliverables v1.4, rule 3; enforced in code: `qrace-qpu submit` refuses held-out circuits
@@ -28,7 +28,7 @@ where the oracle is the best of the 24 measured arms.
 | H1 | The oracle-best arm varies across circuits; the best *fixed* arm has positive regret | Cross-fitted regret of the best fixed arm (arm chosen on one pseudo-replicate drawn from the reported standard errors, scored on an independent one; `qrace.eval.h1_crossfit`); the 95 % circuit-level bootstrap CI must exclude 0. Plain regret reported alongside | 48 training oracle circuits (QPU A, before the freeze) and the 24 blind oracle circuits (QPU A) |
 | H2 | A simulation-trained selector (Stage 1 = B6) beats the best fixed arm on held-out families | Wilcoxon signed-rank on per-circuit regret, B6 vs the best fixed arm, where the best fixed arm is chosen on the 48 training oracle circuits | Primary: 24 blind oracle circuits (QPU A). Secondary: the sealed F7/F8 simulation rows, per noise variant (best fixed arm chosen on the training simulation rows of that variant) |
 | H3 | Stage-2 hardware correction reduces hardware regret compared with sim-only | Wilcoxon signed-rank on per-circuit regret, Q-RACE full vs B6 | 24 blind oracle circuits (QPU A) |
-| H3b | ISA-twin arm rankings correlate with the circuits' own arm rankings | Spearman ρ over the 24 arms, per circuit; Wilcoxon on ρ (median ρ > 0), median ρ with bootstrap CI | 12 training oracle circuits measured both ways before the freeze (section 5.2); descriptive gate |
+| H3b | ISA-twin arm rankings correlate with the circuits' own arm rankings | Spearman ρ over the 24 arms, per circuit; Wilcoxon on ρ (median ρ > 0), median ρ with bootstrap CI | 12 training oracle circuits, each circuit and its ISA twins measured in the same session before the freeze (section 5.3); descriptive gate |
 | H4 | At equal *total* QPU time (probes included), Q-RACE achieves lower `y` than B1 and B4 | Two Wilcoxon signed-rank tests on per-circuit `y` difference (equal-time adjusted, section 7.2): Q-RACE vs B1, Q-RACE vs B4 | 48 blind circuits, QPU A |
 | H5 | Adapted on QPU A, Q-RACE (twin probes on QPU B only) keeps lower `y` than B1 and B4 on QPU B | Two Wilcoxon signed-rank tests as in H4 | 32 blind circuits, QPU B. Research track: cut first if the budget runs short (section 6) |
 
@@ -150,12 +150,21 @@ SHA-256 of the 48 ids (one per line, this order): 986be7366db9f5e2be10a4e55abfea
   16 circuits, 23 Dec). B4 calibration: 6 circuits × 24 arms (22 Dec).
 * **Drift repeats:** `select_drift_circuits()` (F1-ghz-n12-s0004, F4-qaoa-p2-n10-s0010,
   F5-hea-r2-n04-s0007) × 24 arms on two other days (≈ 29–30 Dec and ≈ 5 Jan); day 0 = 23 Dec.
-* **Twin run (H3b and β, b tuning):** the ISA twins of `select_twin_circuits()` (4 each of F3, F4, F5,
-  picked by a fixed rule from the oracle set) × 24 arms on QPU A, 288 evaluations. F1, F2 and F6 are
-  Clifford, so their twin is the circuit itself.
+* **Twin session (H3b and β, b tuning):** the 12 circuits of `select_twin_circuits()` (4 each of F3,
+  F4, F5, picked by a fixed rule from the oracle set). For each circuit and arm, the transpiled (ISA)
+  circuit is made once with QPU A's calibration on the planning day and stored in the manifest (QPY),
+  together with its ISA twin; **the circuits and their twins run in the same session**, so every
+  twin is compared with exactly the circuit it was made from, measured on the same day. 12 × 24 twins
+  + 10 × 24 circuits = 528 evaluations; the two drift circuits among the 12 (F4-qaoa-p2-n10-s0010,
+  F5-hea-r2-n04-s0007) are measured by drift repeat #2, submitted in the same session. Reason: drift
+  repeat #1 (29 Dec) changed the 24-arm ranking of the same circuits beyond shot noise within six
+  days (Spearman ρ 0.39–0.76 vs 0.78–0.96 from shot noise alone), so twins measured on another day
+  than the circuit would mix twin fidelity with drift. F1, F2 and F6 are Clifford, so their twin is
+  the circuit itself. From now on every submission stores its transpiled circuits (QPY).
 * **Tuning rule for β and b (D2.5):** Stage 3 is replayed offline on the training oracle circuits with
-  twin measurements (the 12 twin-run circuits, plus the 24 Clifford oracle circuits whose probe value is
-  a pseudo-replicate drawn from the measured estimate and standard error), with the Stage-2 model refitted
+  twin measurements (the 12 twin-session circuits, with circuit and twin from the same session, plus
+  the 24 Clifford oracle circuits whose probe value is a pseudo-replicate drawn from the measured
+  estimate and standard error), with the Stage-2 model refitted
   leave-one-circuit-out. Grid: β ∈ {0, 0.5, 1, 1.5, 2, 3}, b ∈ {0, 1, 2, 3}. Chosen: the (β, b) with the
   largest mean equal-time-adjusted gain over B1 (section 7.2), the H4 objective; ties go to the smaller b,
   then the smaller β. The validation plot (gain and regret vs b, per β) is committed with the freeze.
@@ -179,9 +188,11 @@ probes only ISA twins on QPU B.
 
 ## 6. Budget, exclusion and stopping rules
 
-* **Allocation:** 170 QPU minutes. Used before P2: 17.97 (P1, ibm_marrakesh). P2 cap 70 min (plan
-  ≈ 65: 35.2 used + 13.8 batch-1 rerun + 5.3 drift + 10.6 twins). **P3 cap 60 min** (plan ≤ 55.5,
-  `PHASE_CAPS_MINUTES` in `qrace.qpu`). Reserve after P3: ≈ 45 min (≈ 27 %).
+* **Allocation:** 170 QPU minutes. Used before P2: 17.97 (P1, ibm_marrakesh). **P2 cap 80 min** (plan
+  ≈ 78: 54.0 used by 29 Dec (oracle batches, B4, drift #1) + 4.4 drift #2 + 19.4 twin session).
+  **P3 cap 60 min** (plan ≤ 55.5, an upper bound with b = 3 and no repeated picks;
+  `PHASE_CAPS_MINUTES` in `qrace.qpu`). Planned total ≈ 151 min; reserve ≈ 19 min (≈ 11 %), 14 min if
+  P3 uses its full cap; the first cut below frees ≈ 7 min more.
 * **If the budget runs short,** cut in this order: (1) QPU-B oracle subset 16 → 8 circuits; (2) all
   QPU-B blocks (H5 becomes not run); never the QPU-A blind set or its oracle subset. Unused reserve after
   P3 may enlarge the oracle subsets with the next circuits of the blind order (reported as exploratory).
@@ -224,6 +235,7 @@ leave-one-regime-out; model class (ridge / random forest / LightGBM). Not in the
 | 25 Dec 2026 | H3b data: 12 twin-run circuits; β, b tuned by offline replay (section 5.3) instead of 60 adaptive QPU circuits | Same information for less QPU time; every probe outcome measured, so any (β, b) can be evaluated |
 | 25 Dec 2026 | H4/H5 equal-time adjustment defined (section 7.2); H5 tests `y` on 32 circuits | Makes "equal total QPU time" computable without extra baseline runs |
 | 25 Dec 2026 | P3 cap 40 → 60 min; QPU B = ibm_fez | Measured cost; second Heron QPU on our instance |
+| 31 Dec 2026 | Twin run → twin session: circuits and twins transpiled once, stored in the manifest, run in the same session (528 evaluations + drift #2); P2 cap 70 → 80 min | Drift #1 showed the arm ranking moves within days; the oracle runs did not store their transpiled circuits |
 
 ## 9. Deviations (after the freeze)
 
