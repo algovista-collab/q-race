@@ -21,11 +21,35 @@ One entry per week: done, next, blocked. Newest first.
 - **Drift #1 submitted 29 Dec 2026 15:00 UTC** (day 6; calibration snapshot
   ibm_kingston-20261229T150049+0000-86eed6cd), approved by Sumit: 3 drift circuits x 24 arms =
   72 evaluations, 48 jobs, est. 2.6 min.
-- QPU budget: 67.6 of 170 min used (P1 17.97, P2 49.63 of 70, P3 0 of 60).
+- **Drift #1 collected** (72 rows, 4.4 QPU min, git_sha clean). Day 0 (23 Dec) vs day 6 (29 Dec),
+  same 3 circuits on ibm_kingston: the best arm changed on all 3; Spearman rho of the 24-arm
+  ranking 0.76 / 0.43 / 0.39 (F1-ghz-n12 / F4-qaoa-p2-n10 / F5-hea-r2-n04); using day 0's best arm
+  on day 6 costs 0.10 / 0.44 / 1.18 decades. Shot noise alone (pseudo-replicates of day 0) would
+  give rho 0.96 / 0.90 / 0.78 and cost ~0.1–0.2. The mean error level stayed the same (mean y
+  -1.64/-1.66, -2.49/-2.55, -3.02/-3.06), but the arm ranking drifted beyond shot noise for F4
+  and F5: the choice should use the current calibration.
+- **D2.4 Stage 1 on QRD v1** (74,988 training rows, 312 circuits x 10 noise variants = 3,111 test
+  cases; `qrace-eval stage1`, results in `docs/cp2/stage1/`). Mean regret [95 % CI]:
+
+  | Policy | Leave-one-family-out | Leave-one-regime-out |
+  |---|---|---|
+  | Stage 1, LightGBM ensemble (B6) | **0.60 [0.57, 0.64]** | **0.54 [0.52, 0.56]** |
+  | Random forest | 0.64 [0.61, 0.68] | 0.52 [0.50, 0.55] |
+  | B3 physics rule | 0.66 [0.63, 0.70] | 0.66 [0.63, 0.70] |
+  | B1 IBM default | 0.79 [0.73, 0.84] | 0.79 [0.73, 0.84] |
+  | Best fixed arm (chosen on training folds) | 0.99 [0.94, 1.03] | 0.77 [0.74, 0.80] |
+  | Ridge | 1.03 [0.98, 1.07] | 0.88 [0.85, 0.92] |
+
+  Stage 1 minus best fixed arm, per circuit: LOFO -0.38 [-0.42, -0.34], Wilcoxon p = 2e-39;
+  LORO -0.23 [-0.27, -0.19], p = 9e-25 (n = 312). **CP2 decision gate passed in simulation.**
+  Random forest and LightGBM are within each other's CIs in LORO; LightGBM stays Stage 1
+  (pre-registered; gives the uncertainty Stage 3 needs). Top-1 10–12 %, median regret 0.48–0.51.
+  **Uncertainty:** raw ensemble spread far too small (7–9 % of values within mu +- sigma);
+  one factor of ~11 (LOFO 11.2, LORO 10.9, fitted on the other folds) gives 68 %. Fixed at the freeze.
+- QPU budget: 72.0 of 170 min used (P1 17.97, P2 54.0 of 70, P3 0 of 60).
 
 ### Next
-- Collect drift #1; compare with day 0 (23 Dec). Drift #2 ~5 Jan.
-- D2.1 archive from Sumit, then D2.4 Stage 1 (LOFO and LORO) on the 74,988 training rows.
+- Drift #2 ~5 Jan (`plan-drift`, clean commit).
 - D2.6: `plan-twins` command, twin run (~10.6 min) after approval. Open question for Sumit: the
   oracle runs did not store their transpiled circuits, so twins are transpiled with the current
   calibration and stored in the manifest; `submit` should store transpiled circuits (QPY) from now on.
@@ -33,7 +57,7 @@ One entry per week: done, next, blocked. Newest first.
 - D2.8 passports; freeze (D2.7 checklist); CP2 report draft (Sat 9 Jan).
 
 ### Blocked
-- D2.4 results need the D2.1 archive.
+- Twin run (D2.6) waits for Sumit's OK on transpiling the twins with the current calibration.
 
 ## Week 5 (21–27 Dec 2026): Phase 2 start
 
