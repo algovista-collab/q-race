@@ -1,0 +1,254 @@
+{
+  "n_cases": 3111,
+  "n_circuits": 312,
+  "regimes": [
+    "A",
+    "A-drift",
+    "B",
+    "B-drift",
+    "C",
+    "C-drift",
+    "D",
+    "D-drift",
+    "E",
+    "E-drift"
+  ],
+  "folds": [
+    "lofo-F1",
+    "lofo-F2",
+    "lofo-F3",
+    "lofo-F4",
+    "lofo-F5",
+    "lofo-F6"
+  ],
+  "n_boot": 10000,
+  "policies": {
+    "lgbm": {
+      "available": true,
+      "regret_mean": 0.6020936281879817,
+      "regret_median": 0.5078464130217686,
+      "regret_ci95": [
+        0.5699381691653594,
+        0.6366426351432588
+      ],
+      "top1": 0.10093217614914818,
+      "gain_vs_b1_mean": 0.1830516698874325
+    },
+    "ridge": {
+      "available": true,
+      "regret_mean": 1.0286271372934133,
+      "regret_median": 1.0495453318838455,
+      "regret_ci95": [
+        0.9811044561347665,
+        1.0736352285025348
+      ],
+      "top1": 0.02507232401157184,
+      "gain_vs_b1_mean": -0.24348183921799912
+    },
+    "rf": {
+      "available": true,
+      "regret_mean": 0.6434187214804835,
+      "regret_median": 0.5540252419626577,
+      "regret_ci95": [
+        0.6078252727466795,
+        0.6812617016358622
+      ],
+      "top1": 0.09578913532626165,
+      "gain_vs_b1_mean": 0.14172657659493068
+    },
+    "B3": {
+      "available": true,
+      "regret_mean": 0.6622131271474045,
+      "regret_median": 0.5924972799703716,
+      "regret_ci95": [
+        0.6259531163286959,
+        0.7003014174599043
+      ],
+      "top1": 0.06943105110896818,
+      "gain_vs_b1_mean": 0.12293217092800968
+    },
+    "best_fixed": {
+      "available": true,
+      "regret_mean": 0.9849026055997677,
+      "regret_median": 0.9874347194188497,
+      "regret_ci95": [
+        0.9406420230202878,
+        1.0274072780731203
+      ],
+      "top1": 0.027965284474445518,
+      "gain_vs_b1_mean": -0.1997573075243534
+    },
+    "B1": {
+      "available": true,
+      "regret_mean": 0.7851452980754142,
+      "regret_median": 0.6963082005453747,
+      "regret_ci95": [
+        0.7333059864180512,
+        0.8352802987452441
+      ],
+      "top1": 0.05818064930890389,
+      "gain_vs_b1_mean": 0.0
+    }
+  },
+  "stage1_vs_best_fixed": {
+    "n_circuits": 312,
+    "mean_difference": -0.38159347718291553,
+    "difference_ci95": [
+      -0.4202707361004424,
+      -0.3431473430653262
+    ],
+    "wilcoxon_p_two_sided": 1.8980880364519007e-39,
+    "stage1_better": true
+  },
+  "calibration": {
+    "coverage_1sigma_raw": 0.06930442204085988,
+    "coverage_1sigma_rescaled": 0.6784285485677708,
+    "sigma_scale_all_folds": 11.196127723887942,
+    "sigma_scale_per_fold": {
+      "lofo-F1": 11.29756354805247,
+      "lofo-F2": 11.39465346017498,
+      "lofo-F3": 10.806595890930652,
+      "lofo-F4": 12.073476353288926,
+      "lofo-F5": 10.06536308641818,
+      "lofo-F6": 11.54670875342942
+    },
+    "curve_raw": [
+      {
+        "nominal": 0.2,
+        "observed": 0.01785619032378514
+      },
+      {
+        "nominal": 0.4,
+        "observed": 0.036365818530964954
+      },
+      {
+        "nominal": 0.6,
+        "observed": 0.058462687363311464
+      },
+      {
+        "nominal": 0.6827,
+        "observed": 0.06930442204085988
+      },
+      {
+        "nominal": 0.8,
+        "observed": 0.08846748813143436
+      },
+      {
+        "nominal": 0.9,
+        "observed": 0.11421827492398784
+      },
+      {
+        "nominal": 0.95,
+        "observed": 0.13663519496452767
+      }
+    ],
+    "curve_rescaled": [
+      {
+        "nominal": 0.2,
+        "observed": 0.2017122739638342
+      },
+      {
+        "nominal": 0.4,
+        "observed": 0.4187336640529151
+      },
+      {
+        "nominal": 0.6,
+        "observed": 0.6099909318824345
+      },
+      {
+        "nominal": 0.6827,
+        "observed": 0.6784952259028111
+      },
+      {
+        "nominal": 0.8,
+        "observed": 0.7677495065877207
+      },
+      {
+        "nominal": 0.9,
+        "observed": 0.8434016109244146
+      },
+      {
+        "nominal": 0.95,
+        "observed": 0.886715207766576
+      }
+    ]
+  },
+  "mean_regret_by_family": {
+    "F1": {
+      "lgbm_regret": 0.5402235129755232,
+      "best_fixed_regret": 0.9954100978345438,
+      "B1_regret": 1.0343663336044808
+    },
+    "F2": {
+      "lgbm_regret": 0.6443456555974023,
+      "best_fixed_regret": 1.00591582699443,
+      "B1_regret": 1.0230855772307923
+    },
+    "F3": {
+      "lgbm_regret": 0.8775491276280708,
+      "best_fixed_regret": 1.4725265876936007,
+      "B1_regret": 1.5114637413610532
+    },
+    "F4": {
+      "lgbm_regret": 0.5275467845495895,
+      "best_fixed_regret": 0.5381061538853202,
+      "B1_regret": 0.42055872548908335
+    },
+    "F5": {
+      "lgbm_regret": 0.6310538241299019,
+      "best_fixed_regret": 1.1903887966091473,
+      "B1_regret": 0.5898491022115856
+    },
+    "F6": {
+      "lgbm_regret": 0.4047252269943011,
+      "best_fixed_regret": 0.7672581870280517,
+      "B1_regret": 0.3742491772656711
+    }
+  },
+  "scheme": "lofo",
+  "kinds": [
+    "lgbm",
+    "ridge",
+    "rf"
+  ],
+  "n_seeds": 5,
+  "features": [
+    "f_clifford_fraction",
+    "f_dd_windows",
+    "f_depth",
+    "f_depth_2q",
+    "f_duration",
+    "f_err_2q_max",
+    "f_err_2q_mean",
+    "f_err_readout_max",
+    "f_err_readout_mean",
+    "f_esp",
+    "f_idle_decay",
+    "f_idle_fraction",
+    "f_layout_L_na",
+    "f_layout_L_std",
+    "f_lightcone_2q_max",
+    "f_lightcone_2q_mean",
+    "f_longest_idle",
+    "f_mitig_M0",
+    "f_mitig_M1",
+    "f_mitig_M2",
+    "f_n_1q",
+    "f_n_2q",
+    "f_obs_weight_max",
+    "f_obs_weight_mean",
+    "f_readout_loss",
+    "f_shots_per_circuit",
+    "f_supp_S0",
+    "f_supp_S1",
+    "f_supp_S2",
+    "f_supp_S3",
+    "f_swap_overhead",
+    "f_t1_mean",
+    "f_t1_min",
+    "f_t2_mean",
+    "f_t2_min",
+    "f_width",
+    "f_zne_var_amp"
+  ]
+}
