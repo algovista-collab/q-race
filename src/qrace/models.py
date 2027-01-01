@@ -4,10 +4,11 @@ What the model does
 -------------------
 For one circuit and one arm, the model reads the arm's features ``x`` (the ``f_*`` columns of a
 QRD row: circuit size, timing, calibration, physics proxies and the arm's one-hot choices) and
-predicts the score ``y = log10 MSE``. Stage 1 is an **ensemble of 5 LightGBM regressors** that
-differ only in their random seed. Their mean is the prediction ``mu``; their spread (standard
-deviation) is the uncertainty ``sigma``. To choose an arm for a circuit, predict ``mu`` for all 24
-arms and take the lowest.
+predicts the score ``y = log10 MSE``. Stage 1 is an **ensemble of 5 LightGBM regressors**. Each is
+trained on its own bootstrap sample of circuits (circuit bagging, 1 Jan 2027), so the members disagree
+more on circuits unlike their training data; their seeds differ too. Their mean is the prediction
+``mu``; their spread (standard deviation) is the uncertainty ``sigma``. To choose an arm for a
+circuit, predict ``mu`` for all 24 arms and take the lowest.
 
 How it is tested (all splits keep every row of a circuit on one side)
 --------------------------------------------------------------------
@@ -31,8 +32,12 @@ Mean regret with a 95 % circuit-level bootstrap CI, median, top-1 accuracy, gain
 paired Wilcoxon test of Stage 1 against the best fixed arm (the CP2 decision gate).
 
 Uncertainty calibration (§9.3): coverage of ``mu +- sigma`` (target 68 %) and a calibration curve,
-before and after rescaling ``sigma`` by one factor. The factor for each fold is fitted on the other
-folds' predictions, so the "after" curve is an honest check, not true by construction.
+before and after rescaling ``sigma`` by one factor. The factor is fitted on the arm-to-arm part of
+the error (each case's residuals minus their mean over the 24 arms): a shift shared by every arm of a
+circuit does not change which arm is picked, and Stage 3 compares arms within a circuit. The factor
+for each fold is fitted on the other folds' predictions, so the "after" curve is an honest check.
+Also reported: how well sigma ranks the errors (Spearman, overall and within each case) and the share
+of the squared error that is such a shared shift.
 
 Libraries: ``lightgbm`` and ``scikit-learn`` (the ``ml`` extra: ``pip install "qrace[ml]"``).
 """
@@ -246,6 +251,7 @@ class Stage1:
     seed: int = 2026
     params: dict[str, Any] = field(default_factory=dict)
     sigma_scale: float = 1.0
+    circuit_bagging: bool = True
     columns: list[str] = field(default_factory=list)
     _members: list[Any] = field(default_factory=list, repr=False)
 
@@ -263,9 +269,27 @@ class Stage1:
         if self.kind == "lgbm":
             from lightgbm import LGBMRegressor
 
+            groups = None
+            if self.circuit_bagging and self.n_seeds > 1 and "circuit_id" in df.columns:
+                gmap = circuit_groups(df) if "regime" in df.columns else {c: c for c in df["circuit_id"].unique()}
+                groups = df["circuit_id"].map(gmap).to_numpy()[ok]
+                names = np.unique(groups)
             for s in range(self.n_seeds):
                 m = LGBMRegressor(**{**LGBM_PARAMS, **self.params, "random_state": self.seed + s})
-                m.fit(X, y)
+                if groups is None:
+                    m.fit(X, y)
+                else:  # bootstrap over circuit groups: weight = how often the group was drawn
+                    rng = np.random.default_rng(self.seed + 1000 + s)
+                    counts = dict(
+                        zip(
+                            names,
+                            np.bincount(rng.integers(0, len(names), len(names)), minlength=len(names)),
+                            strict=True,
+                        )
+                    )
+                    w = np.array([counts[g] for g in groups], dtype=float)
+                    keep = w > 0
+                    m.fit(X[keep], y[keep], sample_weight=w[keep])
                 self._members.append(m)
         else:
             from sklearn.ensemble import RandomForestRegressor
@@ -335,6 +359,7 @@ def cross_validate(
     seed: int = 2026,
     params: Mapping[str, Mapping[str, Any]] | None = None,
     progress: bool = False,
+    circuit_bagging: bool = True,
 ):
     """Out-of-fold predictions: every row is predicted by a model that never saw its circuit.
 
@@ -354,7 +379,14 @@ def cross_validate(
         test["fold"] = fold.name
         test["best_fixed"] = _best_fixed_arm(train)
         for kind in kinds:
-            model = Stage1(kind=kind, n_seeds=n_seeds, seed=seed, params=dict(params.get(kind, {})), columns=columns)
+            model = Stage1(
+                kind=kind,
+                n_seeds=n_seeds,
+                seed=seed,
+                params=dict(params.get(kind, {})),
+                columns=columns,
+                circuit_bagging=circuit_bagging,
+            )
             mu, sigma = model.fit(train).predict(test)
             test[f"mu_{kind}"] = mu
             if kind == "lgbm":
@@ -435,12 +467,47 @@ def calibration_curve(z_abs: np.ndarray, levels: Sequence[float] = (0.2, 0.4, 0.
     return out
 
 
+def _within_residuals(pred) -> np.ndarray:
+    """Arm-to-arm part of the error: each case's ``y - mu`` minus its mean over the case's arms."""
+    r = (pred["y"] - pred["mu_lgbm"]).to_numpy(dtype=float)
+    key = pred["circuit_id"].astype(str) + "|" + pred["regime"].astype(str)
+    shift = pred.assign(_r=r).groupby(key.to_numpy())["_r"].transform("mean").to_numpy()
+    return r - shift
+
+
+def sigma_quality(pred) -> dict[str, Any]:
+    """How well sigma follows the error: Spearman overall and within cases, and the shared-shift share."""
+    from scipy.stats import spearmanr
+
+    r = (pred["y"] - pred["mu_lgbm"]).to_numpy(dtype=float)
+    e = _within_residuals(pred)
+    sig = pred["sigma_lgbm"].to_numpy(dtype=float)
+    ok = np.isfinite(r) & np.isfinite(sig)
+    overall = float(spearmanr(sig[ok], np.abs(r[ok])).statistic) if ok.sum() > 2 else math.nan
+    key = (pred["circuit_id"].astype(str) + "|" + pred["regime"].astype(str)).to_numpy()
+    within = []
+    for k in np.unique(key):
+        m = (key == k) & ok
+        if m.sum() > 3 and np.ptp(sig[m]) > 0 and np.ptp(e[m]) > 0:
+            within.append(spearmanr(sig[m], np.abs(e[m])).statistic)
+    total = float(np.mean(r[ok] ** 2))
+    return {
+        "spearman_sigma_abs_error": overall,
+        "spearman_within_case_mean": float(np.nanmean(within)) if within else math.nan,
+        "shared_shift_share": float(1 - np.mean(e[ok] ** 2) / total) if total > 0 else math.nan,
+    }
+
+
 def _calibration(pred) -> dict[str, Any]:
-    """Coverage before and after rescaling sigma; each fold's factor comes from the other folds."""
-    resid = (pred["y"] - pred["mu_lgbm"]).abs().to_numpy()
+    """Coverage before and after rescaling sigma; each fold's factor comes from the other folds.
+
+    Coverage and the factor use the arm-to-arm residuals (:func:`_within_residuals`); the coverage
+    of the raw residuals is reported too.
+    """
     sigma = pred["sigma_lgbm"].to_numpy()
     with np.errstate(divide="ignore", invalid="ignore"):
-        z_raw = resid / sigma
+        z_raw = np.abs(_within_residuals(pred)) / sigma
+        z_level = (pred["y"] - pred["mu_lgbm"]).abs().to_numpy() / sigma
     folds = pred["fold"].to_numpy()
     z_cal = np.full(len(z_raw), np.nan)
     scales = {}
@@ -450,13 +517,17 @@ def _calibration(pred) -> dict[str, Any]:
         scales[str(f)] = s
         z_cal[folds == f] = z_raw[folds == f] / s
     all_finite = z_raw[np.isfinite(z_raw)]
+    level = z_level[np.isfinite(z_level)]
     return {
+        "residuals": "within-case (arm-to-arm)",
         "coverage_1sigma_raw": float(np.mean(all_finite <= 1.0)) if len(all_finite) else math.nan,
         "coverage_1sigma_rescaled": float(np.mean(z_cal[np.isfinite(z_cal)] <= 1.0)),
         "sigma_scale_all_folds": float(np.quantile(all_finite, ONE_SIGMA)) if len(all_finite) else math.nan,
         "sigma_scale_per_fold": scales,
+        "sigma_scale_level_residuals": float(np.quantile(level, ONE_SIGMA)) if len(level) else math.nan,
         "curve_raw": calibration_curve(z_raw),
         "curve_rescaled": calibration_curve(z_cal),
+        "quality": sigma_quality(pred),
     }
 
 
@@ -566,8 +637,35 @@ def summary_markdown(res: Mapping[str, Any], scheme: str, source: str) -> str:
             "",
             f"**Uncertainty**: {100 * c['coverage_1sigma_raw']:.0f}% of true values lie within mu +- sigma "
             f"(target 68%); after rescaling sigma by about {c['sigma_scale_all_folds']:.2f} "
-            f"(factor fitted on the other folds): {100 * c['coverage_1sigma_rescaled']:.0f}%.",
+            f"(factor fitted on the other folds): {100 * c['coverage_1sigma_rescaled']:.0f}%. "
+            "Residuals: arm-to-arm part (each case's mean removed).",
         ]
+        q = c.get("quality")
+        if q:
+            lines += [
+                "",
+                "**Does sigma follow the error?** Spearman(sigma, |error|) overall "
+                f"{q['spearman_sigma_abs_error']:.2f}; "
+                f"within one case (arms of one circuit) {q['spearman_within_case_mean']:.2f} on average. "
+                f"Share of the squared error that is a shift shared by all arms of a case: "
+                f"{100 * q['shared_shift_share']:.0f}%.",
+            ]
+    cmp = res.get("comparison")
+    if cmp:
+        lines += [
+            "",
+            f"**Before vs after the sigma changes** (before: `{cmp['source']}`)",
+            "",
+            "| | before | after |",
+            "|---|---|---|",
+        ]
+        for key, label in (
+            ("regret_mean", "Stage 1 mean regret"),
+            ("spearman_sigma_abs_error", "Spearman(sigma, |error|), overall"),
+            ("spearman_within_case_mean", "Spearman within a case"),
+            ("sigma_scale", "sigma factor (arm-to-arm)"),
+        ):
+            lines.append(f"| {label} | {cmp['before'][key]:.3f} | {cmp['after'][key]:.3f} |")
     lines += ["", f"Bootstrap: {res['n_boot']} circuit-level resamples."]
     return "\n".join(lines) + "\n"
 
@@ -604,6 +702,31 @@ def plot_calibration(res: Mapping[str, Any], path: str | Path, title: str) -> Pa
     return out
 
 
+def _sigma_summary(pred) -> dict[str, float]:
+    q = sigma_quality(pred)
+    sig = pred["sigma_lgbm"].to_numpy(dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        z = np.abs(_within_residuals(pred)) / sig
+    z = z[np.isfinite(z)]
+    regret = _cases(pred, ["lgbm"])["lgbm_regret"].mean()
+    return {
+        "regret_mean": float(regret),
+        "spearman_sigma_abs_error": q["spearman_sigma_abs_error"],
+        "spearman_within_case_mean": q["spearman_within_case_mean"],
+        "sigma_scale": float(np.quantile(z, ONE_SIGMA)) if len(z) else math.nan,
+    }
+
+
+def _compare(path: str, pred, res) -> dict[str, Any]:
+    """Regret and sigma quality of an earlier prediction file next to the new one (same rows)."""
+    import pandas as pd
+
+    old = pd.read_parquet(path)
+    keys = ["circuit_id", "regime", "arm_id"]
+    old = old.merge(pred[keys], on=keys, how="inner")
+    return {"source": str(path), "before": _sigma_summary(old), "after": _sigma_summary(pred)}
+
+
 def run_stage1(
     data: str,
     scheme: str,
@@ -614,17 +737,35 @@ def run_stage1(
     n_boot: int = 10_000,
     regimes: Sequence[str] | None = None,
     seed: int = 2026,
+    circuit_bagging: bool = True,
+    compare: str | None = None,
 ) -> dict[str, Any]:
-    """Load rows, cross-validate, evaluate; write ``stage1_<scheme>.json/.md``, predictions and the curve."""
+    """Load rows, cross-validate, evaluate; write ``stage1_<scheme>.json/.md``, predictions and the curve.
+
+    ``compare``: an earlier ``stage1_<scheme>_predictions.parquet``; its regret and sigma quality are
+    put next to the new ones in the report.
+    """
     from qrace.data import load_dataset
 
     df = load_dataset(data)
     if regimes:
         df = df[df["regime"].isin(list(regimes))]
     df = df.reset_index(drop=True)
-    pred = cross_validate(df, scheme, kinds=kinds, n_seeds=n_seeds, k=k, seed=seed, progress=True)
+    pred = cross_validate(
+        df, scheme, kinds=kinds, n_seeds=n_seeds, k=k, seed=seed, progress=True, circuit_bagging=circuit_bagging
+    )
     res = evaluate(pred, kinds=kinds, n_boot=n_boot, seed=seed)
-    res.update({"scheme": scheme, "kinds": list(kinds), "n_seeds": n_seeds, "features": feature_columns(df)})
+    res.update(
+        {
+            "scheme": scheme,
+            "kinds": list(kinds),
+            "n_seeds": n_seeds,
+            "circuit_bagging": circuit_bagging,
+            "features": feature_columns(df),
+        }
+    )
+    if compare and "lgbm" in kinds:
+        res["comparison"] = _compare(compare, pred, res)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     keep = ["circuit_id", "family", "regime", "arm_id", "y", "fold", "best_fixed"]
@@ -647,13 +788,35 @@ def add_cli(sub) -> None:
     sp.add_argument("--k", type=int, default=5, help="circuit folds (loro, kfold)")
     sp.add_argument("--n-boot", type=int, default=10_000)
     sp.add_argument("--out", default="docs/cp2/stage1")
+    sp.add_argument("--no-circuit-bagging", action="store_true", help="old ensemble: every member sees every circuit")
+    sp.add_argument("--compare", default="", help="earlier stage1_<scheme>_predictions.parquet to compare with")
     sp.set_defaults(func=_cmd_stage1)
 
 
 def _cmd_stage1(args) -> int:
     kinds = [k for k in args.models.split(",") if k]
     regimes = [r for r in args.regimes.split(",") if r] or None
-    res = run_stage1(args.data, args.scheme, args.out, kinds, args.n_seeds, args.k, args.n_boot, regimes)
+    res = run_stage1(
+        args.data,
+        args.scheme,
+        args.out,
+        kinds,
+        args.n_seeds,
+        args.k,
+        args.n_boot,
+        regimes,
+        circuit_bagging=not args.no_circuit_bagging,
+        compare=args.compare or None,
+    )
     brief = {k: round(v["regret_mean"], 3) for k, v in res["policies"].items() if v["available"]}
-    print(json.dumps({"n_cases": res["n_cases"], "mean_regret": brief}, indent=2))
+    out = {"n_cases": res["n_cases"], "mean_regret": brief}
+    if "calibration" in res:
+        out["sigma"] = {k: round(v, 3) for k, v in res["calibration"]["quality"].items()}
+        out["sigma_factor"] = round(res["calibration"]["sigma_scale_all_folds"], 2)
+    if "comparison" in res:
+        out["before_vs_after"] = {
+            k: [round(res["comparison"]["before"][k], 3), round(res["comparison"]["after"][k], 3)]
+            for k in res["comparison"]["after"]
+        }
+    print(json.dumps(out, indent=2))
     return 0

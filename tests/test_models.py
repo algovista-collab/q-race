@@ -228,3 +228,22 @@ def test_baselines_with_b4_circuits_inside_the_data(tmp_path):
     assert res["b4_arm"] and res["baselines"]["B4"]["available"]
     picks = pd.read_csv(tmp_path / "baselines_hw.csv", index_col=0)
     assert not set(ids) & set(picks.index)
+
+
+def test_circuit_bagging_and_sigma_comparison(tmp_path):
+    base = ["stage1", "--data", str(HW_ORACLE1), "--scheme", "lofo", "--models", "lgbm", "--n-seeds", "3"]
+    old = tmp_path / "old"
+    assert main([*base, "--n-boot", "200", "--no-circuit-bagging", "--out", str(old)]) == 0
+    new = tmp_path / "new"
+    compare = str(old / "stage1_lofo_predictions.parquet")
+    assert main([*base, "--n-boot", "200", "--compare", compare, "--out", str(new)]) == 0
+    res = json.loads((new / "stage1_lofo.json").read_text())
+    assert res["circuit_bagging"] is True and "comparison" in res
+    q = res["calibration"]["quality"]
+    assert -1 <= q["spearman_within_case_mean"] <= 1 and 0 <= q["shared_shift_share"] <= 1
+    assert "Before vs after" in (new / "stage1_lofo.md").read_text()
+    # bagged members see different circuits, so their predictions differ more than seed-only members
+    df = _synthetic(n_per_family=5, regimes=("A", "B"))
+    a = Stage1("lgbm", n_seeds=3, params={"n_estimators": 60}).fit(df)
+    b = Stage1("lgbm", n_seeds=3, params={"n_estimators": 60}, circuit_bagging=False).fit(df)
+    assert np.mean(a.predict(df)[1]) > np.mean(b.predict(df)[1])

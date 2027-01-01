@@ -1,0 +1,51 @@
+{
+  "passport_version": "1.0",
+  "circuit_id": "F2-clifford-n08-d2-s0038",
+  "family": "F2",
+  "n_qubits": 8,
+  "backend": "ibm_kingston",
+  "calib_snapshot_id": "ibm_kingston-20261222T150626+0000-ee226035",
+  "run_id": "P2-oracle2-20261222T145031Z-e409d7",
+  "model": "Stage 1 (LightGBM ensemble) + Stage 2 (ridge), leave one circuit out",
+  "recommended": {
+    "arm": "L-std|S0|M1",
+    "predicted_y": -3.016,
+    "sigma": 0.446
+  },
+  "runner_up": {
+    "arm": "L-na|S0|M1",
+    "predicted_y": -2.981,
+    "sigma": 0.235
+  },
+  "default": {
+    "arm": "L-std|S0|M1",
+    "predicted_y": -3.016,
+    "sigma": 0.446
+  },
+  "predicted_gain_vs_default": 0.0,
+  "probes": {
+    "used": 0,
+    "qpu_seconds": 0.0
+  },
+  "final_run_qpu_seconds": 3.57,
+  "drivers": [
+    {
+      "feature": "f_clifford_fraction",
+      "name": "clifford fraction",
+      "shap_vs_default": 0.0
+    },
+    {
+      "feature": "f_dd_windows",
+      "name": "DD windows",
+      "shap_vs_default": 0.0
+    }
+  ],
+  "recommendation": "EXECUTE with L-std|S0|M1",
+  "measured": {
+    "recommended_y": -2.796,
+    "default_y": -2.796,
+    "oracle_arm": "L-std|S2|M2",
+    "oracle_y": -2.868,
+    "regret": 0.073
+  }
+}

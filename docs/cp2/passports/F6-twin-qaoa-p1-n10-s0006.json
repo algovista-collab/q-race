@@ -1,0 +1,51 @@
+{
+  "passport_version": "1.0",
+  "circuit_id": "F6-twin-qaoa-p1-n10-s0006",
+  "family": "F6",
+  "n_qubits": 10,
+  "backend": "ibm_kingston",
+  "calib_snapshot_id": "ibm_kingston-20261223T121153+0000-bdee02f6",
+  "run_id": "P2-oracle1k-20261223T104406Z-80902b",
+  "model": "Stage 1 (LightGBM ensemble) + Stage 2 (ridge), leave one circuit out",
+  "recommended": {
+    "arm": "L-na|S2|M2",
+    "predicted_y": -2.527,
+    "sigma": 0.287
+  },
+  "runner_up": {
+    "arm": "L-std|S2|M2",
+    "predicted_y": -2.522,
+    "sigma": 0.23
+  },
+  "default": {
+    "arm": "L-std|S0|M1",
+    "predicted_y": -2.318,
+    "sigma": 0.369
+  },
+  "predicted_gain_vs_default": 0.209,
+  "probes": {
+    "used": 0,
+    "qpu_seconds": 0.0
+  },
+  "final_run_qpu_seconds": 6.0,
+  "drivers": [
+    {
+      "feature": "f_obs_weight_mean",
+      "name": "obs weight mean",
+      "shap_vs_default": -0.0743
+    },
+    {
+      "feature": "f_shots_per_circuit",
+      "name": "shots per circuit",
+      "shap_vs_default": -0.0505
+    }
+  ],
+  "recommendation": "EXECUTE with L-na|S2|M2",
+  "measured": {
+    "recommended_y": -2.651,
+    "default_y": -2.541,
+    "oracle_arm": "L-std|S0|M2",
+    "oracle_y": -3.103,
+    "regret": 0.452
+  }
+}

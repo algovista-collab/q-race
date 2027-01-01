@@ -4,8 +4,8 @@ Stage 2 (Project Guide §9, PREREGISTRATION §3)
     ``y_hw ≈ mu_sim(x) + g(x)``: ``mu_sim`` is the Stage-1 prediction, ``g`` a ridge model on the
     eight inputs in :data:`STAGE2_FEATURES` (Stage-1 prediction, mitigation and suppression one-hots,
     ESP, idle fraction), fitted on the hardware oracle rows. The hardware uncertainty is the Stage-1
-    spread times one factor chosen so that 68 % of the leave-one-circuit-out errors fall within
-    ``mu ± sigma`` (the §9.3 rule, applied to hardware).
+    spread times one factor chosen so that 68 % of the leave-one-circuit-out arm-to-arm errors (each
+    circuit's mean error removed) fall within ``mu ± sigma`` (the §9.3 rule, applied to hardware).
 
 Stage 3 (Project Guide §9.2)
     Confidence-bound elimination: arms whose ``mu - beta*sigma`` is below the best ``mu + beta*sigma``
@@ -239,9 +239,15 @@ def loco_predictions(rows, groups: Mapping[str, str], features: Sequence[str] = 
 
 
 def hw_sigma_factor(rows, mu_loco: np.ndarray) -> float:
-    """Factor on the Stage-1 sigma so that 68 % of ``|y - mu_loco|`` fall within one sigma."""
+    """Factor on the Stage-1 sigma so that 68 % of the arm-to-arm errors fall within one sigma.
+
+    Arm-to-arm error: ``y - mu_loco`` minus its mean over the circuit's arms. A shift shared by all
+    arms of a circuit does not change which arm is picked (decided 1 Jan 2027, with Stage 1).
+    """
+    r = rows["y"].to_numpy(dtype=float) - mu_loco
+    shift = rows.assign(_r=r).groupby("circuit_id")["_r"].transform("mean").to_numpy()
     sig = rows["sigma_sim"].to_numpy(dtype=float)
-    z = np.abs(rows["y"].to_numpy(dtype=float) - mu_loco) / np.clip(sig, _SIGMA_FLOOR, None)
+    z = np.abs(r - shift) / np.clip(sig, _SIGMA_FLOOR, None)
     z = z[np.isfinite(z)]
     return float(np.quantile(z, ONE_SIGMA)) if len(z) else 1.0
 
