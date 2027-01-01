@@ -198,7 +198,7 @@ def test_plan_p2_and_drift_cli(tmp_path, capsys):
     assert [f.split("-")[1] for f in files] == ["b4", "drift", "oracle2"]
     text = capsys.readouterr().out
     assert "768 evaluations" in text and "144 evaluations" in text and "72 evaluations" in text
-    assert "of 70.0 min (cap)" in text and "WARNING" not in text  # P2 cap 70 min (23 Dec)
+    assert "of 80.0 min (cap)" in text and "WARNING" not in text  # P2 cap 80 min (1 Jan 2027)
     for p in out.glob("*.json"):
         m = qpu.load_manifest(p)
         assert m["phase"] == "P2" and m["seconds_per_evaluation"] == 2.52
@@ -223,7 +223,7 @@ def test_oracle1k_reruns_batch_1_on_qpu_a(tmp_path, capsys):
     assert (m["phase"], m["purpose"], m["backend"], m["suite"]) == ("P2", "oracle1k", "ibm_kingston", "pilot")
     assert m["evaluations"] == 384 and m["est_minutes"] == pytest.approx(384 * 2.16 / 60, abs=0.01)
     assert set(qpu._instances(m)) == batch1
-    assert "of 70.0 min (cap)" in capsys.readouterr().out
+    assert "of 80.0 min (cap)" in capsys.readouterr().out
 
 
 def test_blind_selection_is_fixed_balanced_and_heldout_only():

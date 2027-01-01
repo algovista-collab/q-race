@@ -26,13 +26,16 @@ arms so that calibration drift affects all arms alike.
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
 import hashlib
+import io
 import json
 import math
 import time
 import uuid
 import warnings
+import zlib
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -83,6 +86,8 @@ __all__ = [
     "select_oracle2_circuits",
     "select_oracle_circuits",
     "select_twin_circuits",
+    "build_twin_manifest",
+    "twin_circuits",
     "select_pilot_circuits",
     "used_circuit_ids",
     "submit",
@@ -94,7 +99,9 @@ ALLOCATION_MINUTES = 170.0
 #: on 4 Dec 2026 with lead approval, after the pilot measured 2.52 s per evaluation (plan 1.5 s).
 #: P3 40 -> 60 min on 25 Dec 2026 (lead decision, PREREGISTRATION.md section 6): the pre-registered
 #: P3 plan is at most 1,512 evaluations, 55.5 min at the measured 2.2 s per evaluation.
-PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 70.0, "P3": 60.0}
+#: P2 70 -> 80 min on 1 Jan 2027 (lead decision, PREREGISTRATION.md rc2 sections 5.3 and 6): the twin run
+#: also re-runs 10 of its 12 circuits in the same session (528 evaluations instead of 288).
+PHASE_CAPS_MINUTES = {"P1": 20.0, "P2": 80.0, "P3": 60.0}
 #: Planning assumption (Project Guide §10); replaced by the measured value after the P1 pilot.
 SECONDS_PER_EVALUATION = 1.5
 #: Measured by the P1 pilot on ibm_marrakesh (4 Dec 2026: 80 evaluations in 202 s). Used for every P2 plan.
@@ -409,6 +416,212 @@ def build_manifest(
     return manifest
 
 
+# --------------------------------------------------------------------------- twin run (D2.6)
+
+
+def _qpy_encode(circuit) -> tuple[str, str]:
+    """Circuit -> (base64 of zlib-compressed QPY, SHA-256 of the QPY bytes)."""
+    from qiskit import qpy
+
+    buf = io.BytesIO()
+    qpy.dump(circuit, buf)
+    raw = buf.getvalue()
+    return base64.b64encode(zlib.compress(raw, 9)).decode("ascii"), hashlib.sha256(raw).hexdigest()
+
+
+def _qpy_decode(blob: str, sha256: str):
+    """Inverse of :func:`_qpy_encode`; refuses a circuit whose bytes do not match its SHA-256."""
+    from qiskit import qpy
+
+    raw = zlib.decompress(base64.b64decode(blob))
+    if hashlib.sha256(raw).hexdigest() != sha256:
+        raise ReviewError("a stored circuit does not match its SHA-256; rebuild the manifest")
+    return qpy.load(io.BytesIO(raw))[0]
+
+
+def build_twin_manifest(
+    backend,
+    *,
+    instances: Sequence[BenchmarkInstance] | None = None,
+    skip_circuits: Iterable[str] | None = None,
+    seed: int = 2026,
+    seconds_per_evaluation: float = MEASURED_SECONDS_PER_EVALUATION,
+    snapshot_id: str = "",
+) -> dict[str, Any]:
+    """Plan the twin run (D2.6 / H3b; D2.5 tuning; PREREGISTRATION rc2 section 5.3).
+
+    Every circuit of :func:`select_twin_circuits` is transpiled now, with ``backend``'s current
+    calibration, once per layout (L-std, L-na). From each transpiled circuit its ISA twin is made
+    (:func:`qrace.probes.make_isa_probe`). The manifest stores both (QPY, with SHA-256), the twins'
+    observables and exact ideal values, so the lead approves exactly what will run and submit runs
+    these stored circuits without transpiling again.
+
+    Jobs: every twin x 24 arms, plus the circuits themselves x 24 arms in the same session, except
+    ``skip_circuits`` (default: the drift circuits, which drift #2 measures on the same day).
+    """
+    from qrace.probes import make_isa_probe
+
+    sha = git_sha()  # before anything is written
+    instances = list(instances if instances is not None else select_twin_circuits(seed))
+    skip = set(skip_circuits if skip_circuits is not None else [i.circuit_id for i in select_drift_circuits(seed)])
+    heldout = [i.circuit_id for i in instances if i.split == "heldout"]
+    if heldout:
+        raise PermissionError(f"held-out circuits {heldout[:3]} may only run in the frozen blind test (P3)")
+    transpiled: dict[str, dict[str, Any]] = {}
+    twins: dict[str, dict[str, Any]] = {}
+    for inst in instances:
+        for layout in LAYOUTS:
+            key = f"{inst.circuit_id}|{layout}"
+            isa = transpile_for_arm(inst.circuit, Arm.from_id(f"{layout}|S0|M0"), backend)
+            probe = make_isa_probe(isa, list(inst.observables), backend, source_id=inst.circuit_id)
+            blob, digest = _qpy_encode(isa)
+            transpiled[key] = {"qpy": blob, "sha256": digest, "n_bases": count_bases(list(inst.observables))}
+            blob, digest = _qpy_encode(probe.twin)
+            twins[key] = {
+                "qpy": blob,
+                "sha256": digest,
+                "physical_qubits": list(probe.physical_qubits),
+                "labels": list(probe.compact_labels),
+                "kinds": list(probe.kinds),
+                "ideal": list(probe.ideal),
+                "n_bases": count_bases(list(probe.compact_labels)),
+            }
+    groups: dict[tuple[str, int], list[dict[str, str]]] = {}
+    for arm in ARMS:
+        for inst in instances:
+            key = f"{inst.circuit_id}|{arm.layout}"
+            groups.setdefault((arm.id, twins[key]["n_bases"]), []).append(
+                {"circuit_id": inst.circuit_id, "kind": "isa"}
+            )
+            if inst.circuit_id not in skip:
+                groups.setdefault((arm.id, transpiled[key]["n_bases"]), []).append(
+                    {"circuit_id": inst.circuit_id, "kind": "circuit"}
+                )
+    jobs = []
+    for (arm_id, n_bases), items in sorted(groups.items()):
+        plan = shot_plan(Arm.from_id(arm_id), n_bases)
+        jobs.append(
+            {
+                "job_key": f"{arm_id}|b{n_bases}",
+                "arm_id": arm_id,
+                "n_bases": n_bases,
+                "items": items,
+                "default_shots": plan.default_shots,
+                "num_randomizations": plan.num_randomizations,
+                "shots_per_randomization": plan.shots_per_randomization,
+                "trex_randomizations": plan.trex_randomizations,
+            }
+        )
+    order = derive_rng(seed, "job-order", "twins").permutation(len(jobs)).tolist()
+    jobs = [jobs[i] for i in order]
+    evaluations = sum(len(j["items"]) for j in jobs)
+    est_seconds = evaluations * seconds_per_evaluation
+    return {
+        "manifest_id": f"P2-twins-{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{uuid.uuid4().hex[:6]}",
+        "kind": "twins",
+        "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        "git_sha": sha,
+        "qrace_version": __version__,
+        "phase": "P2",
+        "purpose": "twins",
+        "backend": backend.name,
+        "transpiled_with_snapshot": snapshot_id,
+        "suite": "twins",
+        "seed": seed,
+        "circuits": [
+            {"circuit_id": i.circuit_id, "family": i.family, "n_qubits": i.n_qubits, "split": i.split}
+            for i in instances
+        ],
+        "circuits_rerun": [i.circuit_id for i in instances if i.circuit_id not in skip],
+        "circuits_skipped": sorted(skip & {i.circuit_id for i in instances}),
+        "arms": [a.id for a in ARMS],
+        "transpiled": transpiled,
+        "twins": twins,
+        "jobs": jobs,
+        "evaluations": evaluations,
+        "seconds_per_evaluation": seconds_per_evaluation,
+        "est_qpu_seconds": est_seconds,
+        "est_minutes": round(est_seconds / 60, 2),
+        "phase_cap_minutes": PHASE_CAPS_MINUTES["P2"],
+        "review": {"reviewed_by": None, "reviewed_utc": None, "content_sha256": None},
+    }
+
+
+def twin_circuits(manifest: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Decode the stored circuits of a twin manifest (checking every SHA-256).
+
+    Returns ``{"circuit_id|layout": {"circuit": transpiled, "twin": ISA twin, "twin_meta": {...}}}``.
+    """
+    out = {}
+    for key, t in manifest["transpiled"].items():
+        w = manifest["twins"][key]
+        out[key] = {
+            "circuit": _qpy_decode(t["qpy"], t["sha256"]),
+            "twin": _qpy_decode(w["qpy"], w["sha256"]),
+            "twin_meta": w,
+        }
+    return out
+
+
+def _twin_pubs(manifest, job, circuits, instances, backend, chip: bool):
+    """(circuit, observables, metadata) of every item of one twin-manifest job.
+
+    ``chip=True``: observables on the whole chip (hardware); ``False``: compacted for a fake backend.
+    """
+    from qiskit.quantum_info import SparsePauliOp
+
+    arm = Arm.from_id(job["arm_id"])
+    out = []
+    for item in job["items"]:
+        cid, kind = item["circuit_id"], item["kind"]
+        inst = instances[cid]
+        stored = circuits[f"{cid}|{arm.layout}"]
+        isa = stored["circuit"]
+        feats = _pub_features(isa, inst, arm, backend, job["n_bases"])
+        meta = {"circuit_id": cid, "kind": kind, "features": feats}
+        if kind == "circuit":
+            labels = list(inst.observables)
+            if chip:
+                circ, obs = isa, [SparsePauliOp(lab).apply_layout(isa.layout) for lab in labels]
+            else:
+                circ, obs, _ = compact(isa, labels, backend)
+        else:
+            w = stored["twin_meta"]
+            meta.update({"observables": w["labels"], "ideal": w["ideal"]})
+            if chip:
+                circ = stored["twin"]
+                obs = [
+                    SparsePauliOp(lab).apply_layout(list(w["physical_qubits"]), num_qubits=backend.num_qubits)
+                    for lab in w["labels"]
+                ]
+            else:
+                circ, _, _ = compact(stored["twin"], [], backend)
+                obs = [SparsePauliOp(lab) for lab in w["labels"]]
+        out.append((circ, obs, meta))
+    return out
+
+
+def _twin_instances(manifest: dict[str, Any]) -> dict[str, BenchmarkInstance]:
+    wanted = {c["circuit_id"] for c in manifest["circuits"]}
+    found = {i.circuit_id: i for i in select_twin_circuits(manifest.get("seed", 2026)) if i.circuit_id in wanted}
+    missing = wanted - set(found)
+    if missing:
+        raise ValueError(f"not twin-run circuits: {sorted(missing)[:3]}")
+    return found
+
+
+def _save_job_qpy(run_dir: Path, index: int, circuits: Sequence[Any]) -> dict[str, str]:
+    """Store the exact circuits of one submitted job (QPY) and return its file name and SHA-256."""
+    from qiskit import qpy
+
+    qdir = run_dir / "qpy"
+    qdir.mkdir(parents=True, exist_ok=True)
+    path = qdir / f"job{index:03d}.qpy"
+    with path.open("wb") as fh:
+        qpy.dump(list(circuits), fh)
+    return {"qpy_file": f"qpy/{path.name}", "qpy_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
 def save_manifest(manifest: dict[str, Any], path: str | Path) -> Path:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -574,6 +787,10 @@ def dry_run(manifest: dict[str, Any], backend=None, max_jobs: int | None = None)
 
     from qrace.pipeline import make_row
 
+    if manifest.get("kind") == "twins":
+        from qiskit_ibm_runtime.fake_provider import FakeKingston
+
+        return _dry_run_twins(manifest, backend if backend is not None else FakeKingston(), max_jobs)
     backend = backend if backend is not None else FakeMarrakesh()
     instances = _instances(manifest)
     get_isa = _transpile_cache(instances, backend)
@@ -608,6 +825,61 @@ def dry_run(manifest: dict[str, Any], backend=None, max_jobs: int | None = None)
                     wall_seconds=time.perf_counter() - t0,
                 )
             )
+    return rows
+
+
+def _twin_row(row: dict[str, Any], meta: dict[str, Any]) -> dict[str, Any]:
+    """Relabel a QRD row built for the source circuit as its ISA-twin row."""
+    if meta.get("kind") == "isa":
+        row["twin_of"] = row["circuit_id"]
+        row["circuit_id"] = f"{row['circuit_id']}__isa"
+        row["twin_kind"] = "isa"
+    return row
+
+
+def _dry_run_twins(manifest: dict[str, Any], backend, max_jobs: int | None) -> list[dict[str, Any]]:
+    """Dry run of a twin manifest: its stored circuits, compacted, on a fake backend."""
+    from qiskit_ibm_runtime import Estimator
+
+    from qrace.pipeline import make_row
+
+    instances = _twin_instances(manifest)
+    circuits = twin_circuits(manifest)
+    rows = []
+    for job in manifest["jobs"][: max_jobs or None]:
+        _check_shot_plan(job)
+        arm = Arm.from_id(job["arm_id"])
+        for circ, obs, meta in _twin_pubs(manifest, job, circuits, instances, backend, chip=False):
+            from qrace.run import SubsetBackend, active_qubits
+
+            stored = circuits[f"{meta['circuit_id']}|{arm.layout}"]
+            src = stored["twin"] if meta["kind"] == "isa" else stored["circuit"]
+            sub = SubsetBackend(backend, active_qubits(src))
+            t0 = time.perf_counter()
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                est = configure(Estimator(mode=sub), arm, n_bases=job["n_bases"], seed_simulator=1)
+                data = est.run([(circ, obs)]).result()[0].data
+            row = make_row(
+                inst=instances[meta["circuit_id"]],
+                arm=arm,
+                estimate=np.atleast_1d(data.evs),
+                std_err=np.atleast_1d(data.stds),
+                regime="A",
+                backend_name=backend.name,
+                sim_method="statevector",
+                calib_snapshot_id=f"{backend.name}:dry-run",
+                run_id=f"dry-{manifest['manifest_id']}",
+                sha=git_sha(),
+                seed=1,
+                n_bases=job["n_bases"],
+                features=meta["features"],
+                wall_seconds=time.perf_counter() - t0,
+                twin_kind="none",
+                observables=meta.get("observables"),
+                ideal=meta.get("ideal"),
+            )
+            rows.append(_twin_row(row, meta))
     return rows
 
 
@@ -650,24 +922,35 @@ def submit(
         if op in ("rzz", "rx") or op.startswith("rzz"):
             raise ReviewError("fractional gates are enabled; use service.backend(name, use_fractional_gates=False)")
 
+    twins = manifest.get("kind") == "twins"
+    if twins:  # decode and hash-check every stored circuit before anything is sent
+        instances = _twin_instances(manifest)
+        circuits = twin_circuits(manifest)
+    else:
+        instances = _instances(manifest)
+        get_isa = _transpile_cache(instances, backend)
     snap_id = _save_snapshot(calibration_snapshot(backend), qdir / "snapshots")
-    instances = _instances(manifest)
-    get_isa = _transpile_cache(instances, backend)
     run_dir = qdir / "runs" / manifest["manifest_id"]
     run_dir.mkdir(parents=True, exist_ok=True)
     submitted = []
-    for job in manifest["jobs"]:
+    for index, job in enumerate(manifest["jobs"]):
         _check_shot_plan(job)
         arm = Arm.from_id(job["arm_id"])
         pubs, pub_meta = [], []
-        for cid in job["circuit_ids"]:
-            inst = instances[cid]
-            isa = get_isa(cid, arm)
+        if twins:
+            for circ, obs, meta in _twin_pubs(manifest, job, circuits, instances, backend, chip=True):
+                pubs.append((circ, obs))
+                pub_meta.append(meta)
+        else:
             from qiskit.quantum_info import SparsePauliOp
 
-            obs = [SparsePauliOp(lab).apply_layout(isa.layout) for lab in inst.observables]
-            pubs.append((isa, obs))
-            pub_meta.append({"circuit_id": cid, "features": _pub_features(isa, inst, arm, backend, job["n_bases"])})
+            for cid in job["circuit_ids"]:
+                inst = instances[cid]
+                isa = get_isa(cid, arm)
+                obs = [SparsePauliOp(lab).apply_layout(isa.layout) for lab in inst.observables]
+                pubs.append((isa, obs))
+                pub_meta.append({"circuit_id": cid, "features": _pub_features(isa, inst, arm, backend, job["n_bases"])})
+        stored = _save_job_qpy(run_dir, index, [c for c, _ in pubs])
         est = configure(Estimator(mode=backend), arm, n_bases=job["n_bases"])
         try:
             est.options.environment.job_tags = ["qrace", manifest["manifest_id"], job["job_key"]]
@@ -680,6 +963,7 @@ def submit(
             "arm_id": job["arm_id"],
             "n_bases": job["n_bases"],
             "pubs": pub_meta,
+            **stored,
             "submitted_utc": datetime.now(UTC).isoformat(),
         }
         submitted.append(record)
@@ -743,7 +1027,10 @@ def collect(run_dir: str | Path, service, out_dir: str | Path = "qpu/results", q
     mpath = next(Path(qpu_dir).glob(f"manifests/**/{sub['manifest_id']}*.json"), None)
     if mpath is not None:
         manifest = load_manifest(mpath)
-    instances = {i.circuit_id: i for i in build_suite(manifest.get("suite", "pilot"))}
+    if manifest.get("kind") == "twins":
+        instances = _twin_instances(manifest)
+    else:
+        instances = {i.circuit_id: i for i in build_suite(manifest.get("suite", "pilot"))}
     log_path = Path(qpu_dir) / "QPU_LOG.csv"
     # Read the code version once, before anything is written: collect appends to QPU_LOG.csv (a
     # tracked file), which would otherwise mark every row after the first job "+dirty".
@@ -763,24 +1050,29 @@ def collect(run_dir: str | Path, service, out_dir: str | Path = "qpu/results", q
         for meta, pub_result in zip(rec["pubs"], result, strict=True):
             inst = instances[meta["circuit_id"]]
             rows.append(
-                make_row(
-                    inst=inst,
-                    arm=arm,
-                    estimate=np.atleast_1d(pub_result.data.evs),
-                    std_err=np.atleast_1d(pub_result.data.stds),
-                    regime="hw",
-                    backend_name=sub["backend"],
-                    sim_method="hardware",
-                    calib_snapshot_id=sub["calib_snapshot_id"],
-                    run_id=sub["manifest_id"],
-                    sha=sha,
-                    seed=0,
-                    n_bases=rec["n_bases"],
-                    features=meta["features"],
-                    wall_seconds=float("nan"),
-                    job_id=rec["job_id"],
-                    qpu_seconds=usage / n_pubs if math.isfinite(usage) else float("nan"),
-                    shots_total=main_shots + calib_share,
+                _twin_row(
+                    make_row(
+                        inst=inst,
+                        arm=arm,
+                        estimate=np.atleast_1d(pub_result.data.evs),
+                        std_err=np.atleast_1d(pub_result.data.stds),
+                        regime="hw",
+                        backend_name=sub["backend"],
+                        sim_method="hardware",
+                        calib_snapshot_id=sub["calib_snapshot_id"],
+                        run_id=sub["manifest_id"],
+                        sha=sha,
+                        seed=0,
+                        n_bases=rec["n_bases"],
+                        features=meta["features"],
+                        wall_seconds=float("nan"),
+                        job_id=rec["job_id"],
+                        qpu_seconds=usage / n_pubs if math.isfinite(usage) else float("nan"),
+                        shots_total=main_shots + calib_share,
+                        observables=meta.get("observables"),
+                        ideal=meta.get("ideal"),
+                    ),
+                    meta,
                 )
             )
         used_before = minutes_used(log_path)
@@ -920,6 +1212,27 @@ def _cmd_plan_drift(args) -> int:
     return 0
 
 
+def _cmd_plan_twins(args) -> int:
+    from qiskit_ibm_runtime import QiskitRuntimeService
+
+    service = QiskitRuntimeService()  # uses the account saved on this machine; never pass a token here
+    backend = service.backend(args.backend, use_fractional_gates=False)
+    sha = git_sha()
+    snap_id = _save_snapshot(calibration_snapshot(backend), Path(args.qpu_dir) / "snapshots")
+    print(f"transpiling 12 circuits x 2 layouts with {backend.name}'s calibration ({snap_id}) ...", flush=True)
+    m = build_twin_manifest(backend, seed=args.seed, seconds_per_evaluation=args.seconds_per_eval, snapshot_id=snap_id)
+    m["git_sha"] = sha
+    path = save_manifest(m, Path(args.out) / f"{m['manifest_id']}.json")
+    print(f"{path}: {m['evaluations']} evaluations, {len(m['jobs'])} jobs, est. {m['est_minutes']} min")
+    print(
+        f"  twins: {sum(1 for j in m['jobs'] for i in j['items'] if i['kind'] == 'isa')} evaluations; "
+        f"circuits re-run: {len(m['circuits_rerun'])} x 24; skipped (drift #2): {', '.join(m['circuits_skipped'])}"
+    )
+    _check_p2_plan(m["est_minutes"], Path(args.qpu_dir) / "QPU_LOG.csv")
+    print("Next: dry-run the manifest, then the lead reviews and approves it. Submit on the drift #2 day.")
+    return 0
+
+
 def _cmd_approve(args) -> int:
     m = approve(args.manifest, args.reviewer)
     print(f"approved by {m['review']['reviewed_by']} ({m['review']['content_sha256'][:12]}...)")
@@ -992,6 +1305,13 @@ def main(argv: Iterable[str] | None = None) -> int:
             help="QPU seconds per evaluation (default: 2.52, measured by the P1 pilot)",
         )
         sp.set_defaults(func=func)
+    sp = sub.add_parser("plan-twins", help="write the twin-run manifest (transpiles now, stores the circuits)")
+    sp.add_argument("--backend", required=True, help="e.g. ibm_kingston")
+    sp.add_argument("--out", default=str(QPU_DIR / "manifests" / "P2"))
+    sp.add_argument("--qpu-dir", default=str(QPU_DIR))
+    sp.add_argument("--seed", type=int, default=2026)
+    sp.add_argument("--seconds-per-eval", type=float, default=MEASURED_SECONDS_PER_EVALUATION)
+    sp.set_defaults(func=_cmd_plan_twins)
     sp = sub.add_parser("approve", help="lead only: record approval after reviewing the manifest")
     sp.add_argument("manifest")
     sp.add_argument("--reviewer", required=True)
