@@ -1,6 +1,6 @@
 # Pre-registration
 
-**Version:** v1.0-rc2, 31 December 2026 (D2.7). Replaces draft v0 (D1.8, 28 November 2026).
+**Version:** v1.0-rc3, 2 January 2027 (D2.7). Replaces draft v0 (D1.8, 28 November 2026).
 **Status:** final text except the items marked **[at freeze]**, which are filled in from D2.4–D2.5 in
 the commit that carries the git tag `v1.0-frozen`. The tag date must be earlier than the first blind-test
 QPU job (Deliverables v1.4, rule 3; enforced in code: `qrace-qpu submit` refuses held-out circuits
@@ -48,8 +48,16 @@ H4 → when probing does not pay for itself; H5 → how device-specific the lear
 * **Data used for training and tuning:** QRD v1 training rows (D2.1: 74,988 rows, 315 circuits, F1–F6;
   archive SHA-256 `3d8ba6b0…d757ab`, see `DATA_CARD.md`) and the hardware rows of the 48 training
   oracle circuits, the B4 calibration, the drift repeats and the twin runs on ibm_kingston.
-* **Model:** Stage-1 ensemble (LightGBM, 5 seeds, `qrace.models`), Stage-2 correction (ridge, ≤ 8
-  features), the uncertainty rescaling factor. Their files and SHA-256 are listed here. **[at freeze]**
+* **Model:** Stage-1 ensemble (LightGBM, 5 members, each trained on its own bootstrap sample of
+  circuits, `qrace.models`) and Stage-2 correction (ridge on the 8 inputs of
+  `qrace.select.STAGE2_FEATURES`, fitted on the 48-circuit hardware oracle set). Their files and
+  SHA-256 are listed here. **[at freeze]**
+* **Uncertainty used by Stage 3:** one constant prior σ for every arm: the standard deviation of the
+  arm-to-arm Stage-2 errors on hardware (leave-one-circuit-out, each circuit's mean error removed), so
+  that ≈ 68 % fall within μ ± σ. A probe updates only the probed arm (normal–normal update with the
+  twin-vs-circuit variance from the twin session), and each arm is probed at most once. The Stage-1
+  ensemble spread is reported but not used, because it does not follow the error (D2.4 v2: Spearman
+  ρ(σ, |error|) = 0.04 overall and −0.14 within a circuit). **[at freeze: σ = …]**
 * **Selector settings:** confidence width β and probe budget b, chosen by the rule of section 5.3.
   **[at freeze: β = …, b = …]**
 * **Arms:** the 24 arms of `qrace.arms`: layouts L-std / L-na (K = 10 candidates, ESP × T2 idle score);
@@ -222,7 +230,8 @@ reported alongside.
 ### 7.3 Ablations (exploratory)
 
 No hardware features; no timing features; no physics features; greedy selection (β = 0); b ∈ {0, 1, 2, 3};
-leave-one-regime-out; model class (ridge / random forest / LightGBM). Not in the Holm family.
+leave-one-regime-out; model class (ridge / random forest / LightGBM); Stage 3 with the rescaled
+Stage-1 ensemble spread instead of the constant σ. Not in the Holm family.
 
 ## 8. Changes from draft v0 (before the freeze)
 
@@ -236,6 +245,7 @@ leave-one-regime-out; model class (ridge / random forest / LightGBM). Not in the
 | 25 Dec 2026 | H4/H5 equal-time adjustment defined (section 7.2); H5 tests `y` on 32 circuits | Makes "equal total QPU time" computable without extra baseline runs |
 | 25 Dec 2026 | P3 cap 40 → 60 min; QPU B = ibm_fez | Measured cost; second Heron QPU on our instance |
 | 31 Dec 2026 | Twin run → twin session: circuits and twins transpiled once, stored in the manifest, run in the same session (528 evaluations + drift #2); P2 cap 70 → 80 min | Drift #1 showed the arm ranking moves within days; the oracle runs did not store their transpiled circuits |
+| 2 Jan 2027 | Stage 1 members trained on circuit bootstrap samples; Stage 3 uses one constant hardware σ instead of the rescaled ensemble spread | D2.4 v2: bagging lowered regret (0.602 → 0.572) but the spread still does not follow the error (ρ 0.04 overall, −0.14 within a circuit) |
 
 ## 9. Deviations (after the freeze)
 

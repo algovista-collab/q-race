@@ -5058,8 +5058,8 @@
   "est_minutes": 22.18,
   "phase_cap_minutes": 80.0,
   "review": {
-    "reviewed_by": null,
-    "reviewed_utc": null,
-    "content_sha256": null
+    "reviewed_by": "Sumit Tapas Chongder",
+    "reviewed_utc": "2027-01-02T03:54:52+00:00",
+    "content_sha256": "195a81552312f3b10339b6ed00501dfda6cf7b4d975e095b9e83a25b2c849d85"
   }
 }
